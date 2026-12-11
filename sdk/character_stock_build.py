@@ -1,0 +1,220 @@
+"""Build stock-derived character registrations for the verified 1.0.52 Pak."""
+from collections import defaultdict
+from collections.abc import Mapping
+from copy import deepcopy
+from pathlib import Path
+import sys
+
+from .character_data_adapter import MESH_FIELDS, primary_hair_transform
+from .character_runtime_profile import DEFAULT_STATE
+from .weapon_id_allocator import rows
+
+
+CONTENT = 'G2_depart/Content/'
+UI = 'TD_Dynamic_Crosshair/'
+PLAYER = 'player_character_BP/'
+ROLE_SOURCES = {
+    'enum': PLAYER + '00_char_bp/player_Enum/01_character_type_Enum',
+    'meshTable': 'AA_actor_2/STR_mesh_soft_path/Table_player_mesh_asset',
+    'picker': UI + 'UI_ECO_sys/character_select/UI_main_character_select',
+    'childPicker': UI + 'UI_ECO_sys/character_select/UI_character_select_child_down',
+    'playerParent': 'MP_System/Game/Blueprints/Player_char_main',
+    'staticSave': PLAYER + '00_char_bp/save/GG_save_S',
+    'player': PLAYER + '01_aya/bp/Player_BP_Child',
+    'companion': PLAYER + '01_aya/bp/Player_BP_AI_friend',
+}
+OTHER_SOURCES = {
+    'dynamicSave': PLAYER + '00_char_bp/save/GG_save_D',
+    'backpack': UI + 'UI_main_menu/UI_layer_1_backpack',
+    'abilities': UI + 'UI_main_menu/UI_layer_2_state',
+    'backpackChild': UI + 'UI_main_button/L1/UI_child_L1_layer_char_slot',
+    'talentPage': UI + 'UI_main_button/L4/UI_child_L4_main',
+    'configurationPage': UI + 'UI_main_menu/UI_layer_5_team',
+    'aiHud': UI + 'HUD_AI/HUD_AI_HP',
+    'enemyDamage': 'AA_actor_1/00_actor/MG_AI_enemy_slasher_main',
+    'scrollDonor': UI + 'UI_ECO_sys/quest_box/UI_quest_day_main',
+}
+RUNTIME_UI = (
+    ROLE_SOURCES['picker'], ROLE_SOURCES['childPicker'],
+    UI + 'UI_ECO_sys/weapon_select/UI_main_weapon_select',
+    UI + 'UI_main_menu_start/UI_main_menu_start_001',
+    'MP_System/Game/Blueprints/menu_menu_start/character_main_menu',
+    'AA_actor_show/00_show_character/002_show_NPC/NPC_main_show_000_player_main_menu',
+    'AdvancedLocomotionV4/Blueprints/AnimNotifys/shake_Rolling_AnimNotify',
+    UI + 'UI_main_screen/W_UI_main_right',
+    UI + 'UI_ECO_sys/cloth_box/cloth_box_main',
+    PLAYER + '00_char_bp/skill_table/table/UI_table_ability',
+    UI + 'UI_main_menu/UI_layer_3_ability',
+    UI + 'UI_ECO_sys/character_select/UI_character_skill_child',
+)
+BEHAVIOR_SOURCES = (
+    'AdvancedLocomotionV4/Blueprints/AnimNotifys/Footstep_AnimNotify',
+    'AdvancedLocomotionV4/Blueprints/AnimNotifys/melee/NF_MMJ_roll_melee',
+    'AdvancedLocomotionV4/Blueprints/AnimNotifys/shake_melee_AnimNotify',
+    UI + 'UI_main_screen/W_Crosshair',
+    UI + 'UI_ECO_sys/weapon_select/UI_weapon_child_gun_slot',
+    UI + 'UI_ECO_sys/weapon_box/UI_weapon_box_child_gun_slot',
+    PLAYER + '00_char_bp/6_skill_yuk/BP_YUK_plant',
+    'AA_actor_show/00_show_character/NPC_main',
+    UI + 'HUD_AI/HUD_other_player_HP',
+    UI + 'UI_main_button/L7/UI_achi_show',
+    UI + 'UI_main_menu/UI_layer_8_debug',
+    *RUNTIME_UI[3:5],
+)
+# The three rows and the matching primary-hair transform instruction positions
+# are measured on the pinned 1.0.52 predecessor assets.
+DONORS = {
+    'aya': (1, (881, 922, 963), '01_aya', 'AYA', 'aya'),
+    'momiji': (4, (66, 1004, 1045), '02_mmj', 'MMJ', 'mmj'),
+}
+
+
+def _member(relative):
+    return CONTENT + relative + '.uasset'
+
+
+CHARACTER_SOURCES = frozenset(map(_member, (
+    *ROLE_SOURCES.values(), *OTHER_SOURCES.values(), *RUNTIME_UI, *BEHAVIOR_SOURCES,
+)))
+
+
+def _texture_import(asset, package):
+    name = package.rsplit('/', 1)[-1]
+    imports = asset['Imports']
+    matches = [
+        -index for index, entry in enumerate(imports, 1)
+        if entry['ClassName'] == 'Texture2D' and entry['ObjectName'] == name
+        and -len(imports) <= entry['OuterIndex'] < 0
+        and imports[-entry['OuterIndex'] - 1]['ObjectName'] == package
+    ]
+    if len(matches) != 1:
+        raise ValueError('stock character portrait import is absent or ambiguous: ' + package)
+    return matches[0]
+
+
+def _variants(mesh_table, player, donor):
+    first, nodes, _, _, _ = DONORS[donor]
+    mesh_rows = {row['Name']: row['Value'] for row in rows(mesh_table)}
+    graph, = [entry for entry in player['Exports'] if entry['ObjectName'] == 'A0_update_character_mesh']
+    code = graph['ScriptBytecode']
+    result = []
+    for row, position in zip(range(first, first + 3), nodes, strict=True):
+        variant = {}
+        for field, key in MESH_FIELDS:
+            prop, = [prop for prop in mesh_rows[str(row)] if prop['Name'].startswith(field + '_')]
+            path = prop['Value'][0]['Value']['AssetPath']['AssetName']
+            if path != 'None':
+                variant[key] = path
+        expr = code[position]['Expression']
+        absolute = expr['StackNode']
+        if absolute >= 0 or player['Imports'][-absolute - 1]['ObjectName'] != 'MakeTransform':
+            raise ValueError('stock character hair transform donor has changed')
+        fields = (('translation', ('X', 'Y', 'Z')), ('rotation', ('Pitch', 'Yaw', 'Roll')),
+                  ('scale', ('X', 'Y', 'Z')))
+        transform = {
+            field: [float(param['Value'][axis]) for axis in axes]
+            for (field, axes), param in zip(fields, expr['Parameters'], strict=True)
+        }
+        variant['hair1Transform'] = primary_hair_transform(transform)
+        result.append(variant)
+    return result
+
+
+def _profiles(registry):
+    profiles = {}
+    for content_id, record in registry['contents'].items():
+        if record['kind'] != 'character':
+            continue
+        detail = record.get('detail')
+        if (not isinstance(detail, Mapping) or set(detail) != {'actionProfile', 'displayName'}
+                or not isinstance(detail['displayName'], str) or not detail['displayName'].strip()
+                or not isinstance(detail['actionProfile'], str) or detail['actionProfile'] not in DONORS):
+            raise ValueError(
+                f'{content_id}: stock character requires displayName and actionProfile aya or momiji'
+            )
+        profiles[content_id] = detail['actionProfile']
+    return profiles
+
+
+def _backpack_capacity(parent):
+    default, = [entry for entry in parent['Exports']
+                if entry['ObjectName'] == 'Default__Player_char_main_C']
+    capacity, = [prop['Value'] for prop in default['Data'] if prop['Name'] == 'backpack_slot_state']
+    if type(capacity) is not int or not 1 <= capacity <= 999:
+        raise ValueError('stock character backpack default has changed')
+    return capacity
+
+
+def _load_compiler():
+    # The legacy Cooked adapters import their sibling scripts by bare name.
+    parent = str(Path(__file__).resolve().parents[1] / 'scripts')
+    if parent not in sys.path:
+        sys.path.insert(0, parent)
+    from scripts.sdk_compile_character_batch import compile_character_batch
+    return compile_character_batch
+
+
+def compile_stock_character_assets(registry, sources):
+    """Compile stock-role declarations against decoded, caller-verified members."""
+    profiles = _profiles(registry)
+    if not profiles:
+        return {}, {'bindings': {}}
+    missing = sorted(CHARACTER_SOURCES - sources.keys())
+    if missing:
+        raise ValueError('stock character source members missing: ' + ', '.join(missing))
+
+    def get(relative):
+        return sources[_member(relative)]
+
+    base = {key: get(relative) for key, relative in ROLE_SOURCES.items()}
+    others = {key: get(relative) for key, relative in OTHER_SOURCES.items()}
+    normalized = deepcopy(registry)
+    capacity = _backpack_capacity(base['playerParent'])
+    owned = defaultdict(set)
+    child, child_idle, summary, backpack, team = {}, {}, {}, {}, {}
+    for content_id, profile in profiles.items():
+        record = normalized['contents'][content_id]
+        variants = _variants(base['meshTable'], base['player'], profile)
+        record['detail']['meshVariants'] = variants
+        record['detail']['backpackCapacity'] = capacity
+        paths = owned[record['provenance']['modId']]
+        paths.update(value for variant in variants for key, value in variant.items()
+                     if key != 'hair1Transform')
+        _, _, tile, code, short = DONORS[profile]
+        textures = '/Game/RoboBars/Textures/new/'
+        child[content_id] = _texture_import(base['childPicker'], textures + 'character_select/C_i_' + tile)
+        child_idle[content_id] = _texture_import(base['childPicker'], textures + 'character_select/C_i_' + tile + '_d')
+        summary[content_id] = _texture_import(base['picker'], textures + 'character_select/UI_S_' + tile)
+        backpack[content_id] = _texture_import(others['backpackChild'], textures + '01_aya/player_image_' + code)
+        team[content_id] = _texture_import(
+            others['configurationPage'], textures + 'Misc/UI/player_image/Player_profile_' + short,
+        )
+    defaults = {
+        cid: {'LV_current': DEFAULT_STATE['level'], 'EXP_current': DEFAULT_STATE['experience'],
+              'HP_current': DEFAULT_STATE['health']}
+        for cid in profiles
+    }
+    result = _load_compiler()(
+        normalized, base, owned, child,
+        scroll_donor=others['scrollDonor'], summary_portrait_imports=summary, idle_portrait_imports=child_idle,
+        progression_save=(others['dynamicSave'], defaults),
+        menu_ui=(others['backpack'], others['abilities'], others['backpackChild']),
+        backpack_portrait_imports=backpack, talent_ui=others['talentPage'],
+        configuration_ui=others['configurationPage'], configuration_portrait_imports=team,
+        vitals_hud=others['aiHud'],
+        runtime_ui_sources={_member(relative): get(relative) for relative in RUNTIME_UI},
+        enemy_damage_source=others['enemyDamage'],
+        behavior_sources={_member(relative): get(relative) for relative in BEHAVIOR_SOURCES},
+    )
+    from scripts.sdk_cooked_character_roster_order import extend_roster_order
+
+    result['assets']['picker'] = extend_roster_order(result['assets']['picker'], others['backpack'])
+    paths = {key: _member(relative) for key, relative in (ROLE_SOURCES | OTHER_SOURCES).items()}
+    paths.update(result['runtimeUIAssetPaths'])
+    paths.update(result['runtimeAssetPaths'])
+    assets = {paths[key]: asset for key, asset in result['assets'].items()}
+    if len(assets) != len(result['assets']) or not assets.keys() <= CHARACTER_SOURCES:
+        raise ValueError('character compiler emitted overlapping or unexpected members')
+    if result['requiredCookedPackages']:
+        raise ValueError('stock character unexpectedly requires generated assets')
+    return assets, {'bindings': result['bindings'], 'donors': profiles}

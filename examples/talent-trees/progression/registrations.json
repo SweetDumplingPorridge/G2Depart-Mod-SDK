@@ -1,0 +1,46 @@
+[
+  {
+    "id": "example.progression:talent-tree/field-training",
+    "kind": "talent-tree",
+    "detail": {
+      "name": "野外训练",
+      "unlock": {"type": "story-milestone", "quest": 13}
+    }
+  },
+  {
+    "id": "example.progression:talent/patrol-training",
+    "kind": "talent",
+    "detail": {
+      "category": "example.progression:talent-tree/field-training",
+      "floor": 1,
+      "maxLevel": 1,
+      "cost": 1,
+      "name": "巡逻训练",
+      "description": "完成避难所巡逻委托后可学习。",
+      "gains": {"s01_movement_speed_gain%": 0.1},
+      "requires": null,
+      "unlock": {"type": "quest-complete", "quest": "example.daily-alpha:daily-quest/patrol"}
+    }
+  },
+  {
+    "id": "example.progression:talent/field-conditioning",
+    "kind": "talent",
+    "detail": {
+      "category": "example.progression:talent-tree/field-training",
+      "floor": 2,
+      "maxLevel": 1,
+      "cost": 1,
+      "name": "野外体能",
+      "description": "完成成就或满足 Mod 定义的训练条件后可学习。",
+      "gains": {"s03_HP_max_gain%": 0.1},
+      "requires": null,
+      "unlock": {
+        "type": "any",
+        "conditions": [
+          {"type": "achievement-unlocked", "index": 22},
+          {"type": "custom", "id": "example.progression:condition/training-ready"}
+        ]
+      }
+    }
+  }
+]

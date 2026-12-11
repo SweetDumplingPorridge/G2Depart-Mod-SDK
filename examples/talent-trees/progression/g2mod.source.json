@@ -1,0 +1,60 @@
+{
+  "sourceVersion": 1,
+  "id": "example.progression",
+  "name": "野外训练",
+  "version": "0.1.0",
+  "target": {"gameId": "g2depart", "gameVersion": ">=1.0.52 <1.0.53", "engineVersion": "4.27", "pakVersion": "V11"},
+  "dependencies": [
+    {"id": "example.daily-alpha", "version": ">=0.1.0 <0.2.0", "kind": "required"}
+  ],
+  "registrations": [
+    {
+      "id": "example.progression:talent-tree/field-training",
+      "kind": "talent-tree",
+      "detail": {
+        "name": "野外训练",
+        "unlock": {"type": "story-milestone", "quest": 13},
+        "conditions": {
+          "example.progression:condition/training-ready": {"type": "map-is", "name": "MP_036_HV_main"}
+        }
+      }
+    },
+    {
+      "id": "example.progression:talent/patrol-training",
+      "kind": "talent",
+      "detail": {
+        "category": "example.progression:talent-tree/field-training",
+        "floor": 1,
+        "maxLevel": 1,
+        "cost": 1,
+        "name": "巡逻训练",
+        "description": "完成剧情里程碑和避难所巡逻委托后可学习。",
+        "gains": {"s01_movement_speed_gain%": 0.1},
+        "requires": null,
+        "unlock": {"type": "quest-complete", "quest": "example.daily-alpha:daily-quest/patrol"}
+      }
+    },
+    {
+      "id": "example.progression:talent/field-conditioning",
+      "kind": "talent",
+      "detail": {
+        "category": "example.progression:talent-tree/field-training",
+        "floor": 2,
+        "maxLevel": 1,
+        "cost": 1,
+        "name": "野外体能",
+        "description": "完成剧情里程碑、避难所巡逻委托与成就，并在指定训练地图时可学习。",
+        "gains": {"s03_HP_max_gain%": 0.1},
+        "requires": null,
+        "unlock": {
+          "type": "all",
+          "conditions": [
+            {"type": "quest-complete", "quest": "example.daily-alpha:daily-quest/patrol"},
+            {"type": "achievement-unlocked", "index": 22},
+            {"type": "custom", "id": "example.progression:condition/training-ready"}
+          ]
+        }
+      }
+    }
+  ]
+}

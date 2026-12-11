@@ -1,0 +1,41 @@
+{
+  "sourceVersion": 1,
+  "id": "clean.beta",
+  "name": "Runtime author example",
+  "version": "1.0.0",
+  "target": {
+    "gameId": "g2depart",
+    "gameVersion": "==1.0.52",
+    "engineVersion": "4.27",
+    "pakVersion": "V11"
+  },
+  "dependencies": [],
+  "registrations": [
+    {
+      "kind": "world-state",
+      "id": "clean.beta:world-state/counter",
+      "detail": {
+        "component": "/Game/G2SDK/m_mnwgkylofzrgk5db/BP_G2SDK_WorldStateProbe.BP_G2SDK_WorldStateProbe_C",
+        "property": "SavedCounter",
+        "version": 1,
+        "default": 100
+      }
+    }
+  ],
+  "extensions": {
+    "g2runtime": {
+      "version": 2,
+      "components": [
+        {
+          "attachTo": "player",
+          "class": "/Game/G2SDK/m_mnwgkylofzrgk5db/BP_G2SDK_FireProbe.BP_G2SDK_FireProbe_C",
+          "events": ["fire.pressed", "fire.released"]
+        },
+        {
+          "attachTo": "player",
+          "class": "/Game/G2SDK/m_mnwgkylofzrgk5db/BP_G2SDK_WorldStateProbe.BP_G2SDK_WorldStateProbe_C"
+        }
+      ]
+    }
+  }
+}

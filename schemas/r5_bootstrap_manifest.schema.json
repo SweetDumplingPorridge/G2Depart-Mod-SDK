@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://g2depart.invalid/schemas/r5-bootstrap-manifest-v1.json",
+  "title": "G2Depart R5 shared ModBootstrap declaration manifest v1",
+  "description": "Build-time frozen registry consumed offline by sdk/r5_bootstrap.py. It is never read by the cooked game at runtime. The cooked BP_R5ModBootstrap only proves load with a fixed marker; registrations declared here are frozen into the build inputs by the integrator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "bootstrap", "mods"],
+  "properties": {
+    "manifestVersion": {
+      "const": 1
+    },
+    "bootstrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blueprint", "classPath", "marker"],
+      "properties": {
+        "blueprint": {
+          "const": "/Game/MCPGenerated/ReleaseProbe/BP_R5ModBootstrap"
+        },
+        "classPath": {
+          "const": "/Game/MCPGenerated/ReleaseProbe/BP_R5ModBootstrap.BP_R5ModBootstrap_C"
+        },
+        "marker": {
+          "const": "G2_R5_MODBOOTSTRAP_LOADED_20261120"
+        }
+      }
+    },
+    "mods": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/definitions/modEntry"
+      }
+    }
+  },
+  "definitions": {
+    "modId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$",
+      "description": "Stable lowercase id. Compared case-insensitively for duplicate detection."
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    },
+    "blueprintPackagePath": {
+      "type": "string",
+      "pattern": "^/Game/(?!/)[A-Za-z0-9_]+(/[A-Za-z0-9_]+)*$",
+      "description": "Blueprint package path only, no .ObjectName suffix. The generated class is DerivedClassPath(path)."
+    },
+    "modEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "loadOrder"],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/modId"
+        },
+        "version": {
+          "$ref": "#/definitions/semver"
+        },
+        "loadOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Logical bootstrap registration order. Ties are broken deterministically by lowercased id."
+        },
+        "blueprint": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/blueprintPackagePath"
+            }
+          ],
+          "description": "Optional. null means a data-only mod that has no Blueprint entry point."
+        },
+        "conflictsWith": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/definitions/modId"
+          },
+          "description": "Declared mutual exclusions. If both sides are present the whole manifest fails closed; there is no automatic winner at this layer."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    }
+  }
+}

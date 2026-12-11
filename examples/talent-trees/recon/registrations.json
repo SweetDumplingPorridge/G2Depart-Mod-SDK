@@ -1,0 +1,35 @@
+[
+  {
+    "id": "example.recon:talent-tree/recon",
+    "kind": "talent-tree",
+    "detail": {"name": "侦察训练"}
+  },
+  {
+    "id": "example.recon:talent/scouting-pace",
+    "kind": "talent",
+    "detail": {
+      "category": "example.recon:talent-tree/recon",
+      "floor": 1,
+      "maxLevel": 1,
+      "cost": 1,
+      "name": "轻装行进",
+      "description": "移动速度增益增加 10%。",
+      "gains": {"s01_movement_speed_gain%": 0.1},
+      "requires": null
+    }
+  },
+  {
+    "id": "example.recon:talent/field-conditioning",
+    "kind": "talent",
+    "detail": {
+      "category": "example.recon:talent-tree/recon",
+      "floor": 1,
+      "maxLevel": 1,
+      "cost": 1,
+      "name": "野外体能",
+      "description": "最大生命增益增加 10%。",
+      "gains": {"s03_HP_max_gain%": 0.1},
+      "requires": {"id": "example.recon:talent/scouting-pace", "level": 1}
+    }
+  }
+]

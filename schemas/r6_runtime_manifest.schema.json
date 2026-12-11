@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://g2depart.invalid/schemas/r6-runtime-manifest-v1.json",
+  "title": "G2Depart R6 build-time runtime execution manifest v1",
+  "description": "Build-time manifest consumed offline by sdk/r6_runtime_plan.py and scripts/r6_freeze_runtime_plan.py. It freezes a deterministic module execution schedule and an abstract bootstrap graph plan. It is never read by the cooked game at runtime; the cooked BP_R6ModBootstrap must execute the schedule via real SpawnActorFromClass calls (Agent A) whose validation is a separate, currently untested runtime gate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "bootstrap", "modules"],
+  "properties": {
+    "manifestVersion": {
+      "const": 1
+    },
+    "bootstrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["blueprint", "classPath", "beginMarker", "endMarker"],
+      "properties": {
+        "blueprint": {
+          "const": "/Game/MCPGenerated/ReleaseProbe/BP_R6ModBootstrap"
+        },
+        "classPath": {
+          "const": "/Game/MCPGenerated/ReleaseProbe/BP_R6ModBootstrap.BP_R6ModBootstrap_C"
+        },
+        "beginMarker": {
+          "const": "G2_R6_BOOTSTRAP_BEGIN_20261120"
+        },
+        "endMarker": {
+          "const": "G2_R6_BOOTSTRAP_END_20261120"
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/definitions/moduleEntry"
+      }
+    }
+  },
+  "definitions": {
+    "moduleId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$",
+      "description": "Stable lowercase id. Compared case-insensitively for duplicate detection."
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    },
+    "blueprintPackagePath": {
+      "type": "string",
+      "pattern": "^/Game/(?!/)[A-Za-z0-9_]+(/[A-Za-z0-9_]+)*$",
+      "description": "Blueprint package path only, no .ObjectName suffix, /Game roots only. Traversal segments are rejected by the SDK even though the pattern already excludes dots."
+    },
+    "classPath": {
+      "type": "string",
+      "description": "Must equal the derived class path of the blueprint package: <package>.<Leaf>_C."
+    },
+    "marker": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{7,127}$",
+      "description": "BeginPlay PrintString log marker of the module. Unique across modules and distinct from the bootstrap markers."
+    },
+    "moduleEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "loadOrder", "blueprint", "classPath", "marker"],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/moduleId"
+        },
+        "version": {
+          "$ref": "#/definitions/semver"
+        },
+        "loadOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "description": "Frozen registration order. Final order is the stable sort by (loadOrder, lowercased id); a dependsOn target must sort strictly before its dependent."
+        },
+        "blueprint": {
+          "$ref": "#/definitions/blueprintPackagePath"
+        },
+        "classPath": {
+          "$ref": "#/definitions/classPath"
+        },
+        "marker": {
+          "$ref": "#/definitions/marker"
+        },
+        "dependsOn": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/definitions/moduleId"
+          },
+          "description": "Build-time hard dependencies. An absent target, self reference or cycle fails closed at build time. Cooked-release runtime behaviour for a missing module is NOT defined or tested by this schema."
+        },
+        "conflictsWith": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/definitions/moduleId"
+          },
+          "description": "Declared mutual exclusions. If both sides are present the whole manifest fails closed; there is no automatic winner."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        }
+      }
+    }
+  }
+}

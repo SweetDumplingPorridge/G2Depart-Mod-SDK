@@ -1,0 +1,22 @@
+{
+  "sourceVersion": 1,
+  "id": "example.daily-beta",
+  "name": "日常委托 Beta",
+  "version": "0.1.0",
+  "target": {"gameId": "g2depart", "gameVersion": ">=1.0.52 <1.0.53", "engineVersion": "4.27", "pakVersion": "V11"},
+  "registrations": [
+    {
+      "id": "example.daily-beta:daily-quest/patrol",
+      "kind": "daily-quest",
+      "detail": {
+        "schemaVersion": 1,
+        "displayName": "Beta：独立巡逻委托",
+        "description": "击败 3 名原版日常委托认可的敌人。达标自动获得 50 经验与 230 信用点。",
+        "objective": {"type": "kill-hostiles", "count": 3},
+        "eligibility": {"minLevel": 1, "completedQuest": -1},
+        "refresh": "stock",
+        "rewards": {"experience": 50, "credits": 230, "research": 0, "ammo": 0}
+      }
+    }
+  ]
+}

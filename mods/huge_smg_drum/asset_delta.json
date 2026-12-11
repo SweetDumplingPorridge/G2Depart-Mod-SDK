@@ -1,0 +1,107 @@
+{
+  "deltaVersion": 1,
+  "donor": {
+    "attachName": "冲锋枪弹匣-扩容",
+    "attachRow": 47,
+    "capacityGain": 35.0,
+    "cost": 1250.0,
+    "meshClass": "/Game/WeaponFactory/02_Blueprints_MAG/child_BP/MPS_bp_SMG_Mag1.MPS_bp_SMG_Mag1_C",
+    "reloadGain": -0.3,
+    "scale": 1.0
+  },
+  "modId": "g2.huge_smg_drum",
+  "modName": "超超超大弹鼓冲锋枪",
+  "operations": [
+    {
+      "asset": "Table_attach_data",
+      "contentPath": "G2_depart/Content/player_character_BP/00_char_bp/weapon_table/table/Table_attach_data.uasset",
+      "copyFromRow": "47",
+      "ifAbsent": true,
+      "op": "add_table_row",
+      "rowName": "130",
+      "value": {
+        "attach_actor_class_path": "/Game/MCPGenerated/SMGSuperDrum/BP_SMG_Drum_Super4X.BP_SMG_Drum_Super4X_C",
+        "attach_gain_typevalue": [
+          [
+            "MP_weapon_attach_gain_Enum::NewEnumerator24",
+            140.0
+          ],
+          [
+            "MP_weapon_attach_gain_Enum::NewEnumerator25",
+            -1.2
+          ]
+        ],
+        "attach_have_script": false,
+        "attach_name": "冲锋枪弹鼓-超超超大",
+        "attach_need_point": 5000.0,
+        "attach_only_script": false,
+        "attach_text": "弹容量增加140发，换弹速度降低120%；外观为放大4倍的超大弹鼓",
+        "attach_type": 130,
+        "attach_type_class": "MP_weapon_attach_type_Enum::NewEnumerator4",
+        "gun_type_class": "00_gun_type::NewEnumerator4",
+        "rowName": "130",
+        "set_specal_mag": "08_specal_mag_type::NewEnumerator1"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "contentPath": "G2_depart/Content/player_character_BP/00_char_bp/weapon_table/Table_attach_select_data.uasset",
+      "ifAbsent": true,
+      "op": "append_attach_number_array",
+      "rowName": "29",
+      "value": 130
+    },
+    {
+      "asset": "Table_attach_grip_location_DEF",
+      "contentPath": "G2_depart/Content/player_character_BP/00_char_bp/weapon_table/Table_attach_grip_location_DEF.uasset",
+      "copyFromRow": "7",
+      "ifAbsent": true,
+      "note": "runtime row-indexing semantics of this table beyond rows 1-9 are unverified; the authoritative 4x scale lives in the new BP actor",
+      "op": "add_grip_row",
+      "rowName": "130",
+      "scale3DMultiplier": 4.0
+    },
+    {
+      "destinationContentPath": "G2_depart/Content/MCPGenerated/SMGSuperDrum/BP_SMG_Drum_Super4X.uasset",
+      "newClass": "/Game/MCPGenerated/SMGSuperDrum/BP_SMG_Drum_Super4X.BP_SMG_Drum_Super4X_C",
+      "note": "renamed copy of the donor BP; donor asset untouched",
+      "op": "add_cooked_asset",
+      "sourceContentPath": "G2_depart/Content/WeaponFactory/02_Blueprints_MAG/child_BP/MPS_bp_SMG_Mag1.uasset",
+      "transform": {
+        "meshComponentRelativeScale3DMultiplier": 4.0
+      }
+    }
+  ],
+  "preconditionEvidence": {
+    "donorCost": 1250.0,
+    "donorGains": {
+      "NewEnumerator24": 35.0,
+      "NewEnumerator25": -0.30000001192092896
+    },
+    "donorMeshClass": "/Game/WeaponFactory/02_Blueprints_MAG/child_BP/MPS_bp_SMG_Mag1.MPS_bp_SMG_Mag1_C",
+    "donorRow": 47,
+    "gripDonorScale": {
+      "X": 1.0,
+      "Y": 1.0,
+      "Z": 1.0
+    },
+    "pickerRow": "29",
+    "pickerValues": [
+      7,
+      47,
+      48
+    ]
+  },
+  "scaling": {
+    "capacityGain": 140.0,
+    "cost": 5000.0,
+    "modelLinearScale": 4.0,
+    "reloadGain": -1.2
+  },
+  "sourceHashes": {
+    "Table_attach_data": "eaa030efdcb034b743ee2b0d3e16c9c9697c3837e825ab7a14bc5710009052b9",
+    "Table_attach_grip_location_DEF": "4ed17adb83ed9f6978f08b266400246ea63943d0f856a6ed7672bf400d6fbc7a",
+    "Table_attach_select_data": "f09616d0c3e983de1e37cab5a815f1ba40b038af3f20da9eaeaeaf40f55ce50d",
+    "Table_gun_data": "bb0a21a888407120b60b5c78b6bfd32b6dc3f8ac853f85aa42c7f4ead504ab4e"
+  }
+}

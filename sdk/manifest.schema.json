@@ -1,0 +1,317 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://g2depart.invalid/schemas/offline-mod-descriptor-v1.json",
+  "title": "G2Depart offline mod descriptor v1",
+  "description": "OFFLINE descriptor consumed by sdk/platform_sdk.py. This is NOT the physical .g2mod ZIP specification: it has no files[] or payloads[] and never references ZIP entries. Artifact identity is declared as artifact.sha256. Physical packaging, ZIP safety limits and Pak bytes are specified separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "descriptorVersion",
+    "id",
+    "name",
+    "version",
+    "target",
+    "artifact"
+  ],
+  "properties": {
+    "descriptorVersion": {
+      "const": 1,
+      "description": "Offline descriptor format version. Distinct from the physical g2mod formatVersion."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$",
+      "description": "Stable lowercase mod id. A profile may activate at most one version."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "version": {
+      "$ref": "#/definitions/semver"
+    },
+    "build": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Human-readable build label; never used for range comparison."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      }
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "target": {
+      "$ref": "#/definitions/target"
+    },
+    "artifact": {
+      "$ref": "#/definitions/artifact"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/dependency"
+      }
+    },
+    "incompatibilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/incompatibility"
+      }
+    },
+    "loadAfter": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/modId"
+      },
+      "uniqueItems": true
+    },
+    "loadBefore": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/modId"
+      },
+      "uniqueItems": true
+    },
+    "registrations": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/registrationId"
+          },
+          {
+            "$ref": "#/definitions/registration"
+          }
+        ]
+      }
+    },
+    "patches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/patch"
+      }
+    },
+    "exclusiveGroups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "uniqueItems": true
+    },
+    "requiredFeatures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "offline-descriptor.v1",
+          "semver-ranges",
+          "dependencies",
+          "exclusive-groups",
+          "registrations",
+          "patches"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Third-party extension data. It does not change v1 core resolution."
+    }
+  },
+  "definitions": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    },
+    "semverRange": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Restricted grammar: *, or space-joined == >= > <= < terms. No ^, ~, comma or ||.",
+      "pattern": "^(\\*|(==[^ ]+|>=[^ ]+|>[^ ]+|<=[^ ]+|<[^ ]+)( (==[^ ]+|>=[^ ]+|>[^ ]+|<=[^ ]+|<[^ ]+))*)$"
+    },
+    "modId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gameId",
+        "gameVersion",
+        "engineVersion",
+        "pakVersion"
+      ],
+      "properties": {
+        "gameId": {
+          "const": "g2depart"
+        },
+        "gameVersion": {
+          "$ref": "#/definitions/semverRange"
+        },
+        "engineVersion": {
+          "const": "4.27"
+        },
+        "pakVersion": {
+          "const": "V11"
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "not": {
+            "const": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/modId"
+        },
+        "version": {
+          "$ref": "#/definitions/semverRange"
+        },
+        "kind": {
+          "enum": [
+            "required",
+            "optional"
+          ]
+        }
+      }
+    },
+    "incompatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/modId"
+        },
+        "version": {
+          "$ref": "#/definitions/semverRange"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        }
+      }
+    },
+    "registrationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/registrationId"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "detail": true
+      }
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "op",
+        "value"
+      ],
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "op": {
+          "enum": [
+            "set",
+            "add",
+            "multiply",
+            "replace"
+          ]
+        },
+        "value": true,
+        "behavior": {
+          "enum": [
+            "absolute-set",
+            "cumulative-add",
+            "cumulative-multiply",
+            "structural-replace"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "add",
+                  "multiply"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

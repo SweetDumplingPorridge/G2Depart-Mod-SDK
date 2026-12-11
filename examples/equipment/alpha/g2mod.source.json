@@ -1,0 +1,49 @@
+{
+  "sourceVersion": 1,
+  "id": "example.equipment-alpha",
+  "name": "装备示例 Alpha",
+  "version": "0.1.0",
+  "target": {
+    "gameId": "g2depart",
+    "gameVersion": ">=1.0.52 <1.0.53",
+    "engineVersion": "4.27",
+    "pakVersion": "V11"
+  },
+  "registrations": [
+    {
+      "id": "example.equipment-alpha:weapon/field-carbine",
+      "kind": "weapon",
+      "detail": {
+        "displayCN": "野战卡宾枪",
+        "displayEN": "Field Carbine",
+        "donorGunDataRow": 1,
+        "donorGunSelectRow": 7,
+        "donorHandRow": 2,
+        "donorScaleRow": 2
+      }
+    },
+    {
+      "id": "example.equipment-alpha:weapon/field-heavy",
+      "kind": "weapon",
+      "detail": {
+        "displayCN": "野战重型枪",
+        "displayEN": "Field Heavy",
+        "donorGunDataRow": 2,
+        "donorGunSelectRow": 8,
+        "donorHandRow": 3,
+        "donorScaleRow": 3
+      }
+    },
+    {
+      "id": "example.equipment-alpha:attachment/field-kit",
+      "kind": "attachment",
+      "detail": {
+        "weaponId": "example.equipment-alpha:weapon/field-carbine",
+        "donorAttachRow": 1,
+        "displayName": "野战配件组",
+        "description": "为野战卡宾枪注册的样板配件。",
+        "researchPoints": 64
+      }
+    }
+  ]
+}

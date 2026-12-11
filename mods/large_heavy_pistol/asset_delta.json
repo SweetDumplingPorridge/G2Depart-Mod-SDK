@@ -1,0 +1,1248 @@
+{
+  "schema": "g2.mod.asset-delta.v1",
+  "modId": "g2.large_heavy_pistol",
+  "version": "1.0.0",
+  "weaponId": "g2.large_heavy_pistol",
+  "name": "更大的重型手枪 / Larger Heavy Pistol",
+  "stableIds": {
+    "weapon": "g2.large_heavy_pistol",
+    "gunType": "00_gun_type::NewEnumerator14",
+    "gunTypeOrdinal": 14,
+    "gunDataRow": 11,
+    "selectionRow": 12,
+    "scaleRow": 14
+  },
+  "protectedIds": {
+    "ptrdGunType": "00_gun_type::NewEnumerator13",
+    "ptrdGunDataRow": 10,
+    "ptrdSelectionRow": 11,
+    "ptrsKitAttach": 108
+  },
+  "sources": {
+    "Table_gun_data": {
+      "json": "Table_gun_data.json",
+      "content": "player_character_BP/00_char_bp/weapon_table/table",
+      "sha256": "bb0a21a888407120b60b5c78b6bfd32b6dc3f8ac853f85aa42c7f4ead504ab4e",
+      "rowCount": 9
+    },
+    "Table_gun_info_table": {
+      "json": "Table_gun_info_table.json",
+      "content": "player_character_BP/00_char_bp/weapon_table/table",
+      "sha256": "00c1b5d7c1f98c5f8979532b5d01b61880cf6415f3ca7c3905fd9fc8e3403b21",
+      "rowCount": 9
+    },
+    "Table_gun_select_table": {
+      "json": "Table_gun_select_table.json",
+      "content": "player_character_BP/00_char_bp/weapon_table/table",
+      "sha256": "84de0ccf71591353c98d64ef37937128f4d259c4543e9ee257056714e7b62769",
+      "rowCount": 10
+    },
+    "Table_weapon_actor_3D_Scale": {
+      "json": "Table_weapon_actor_3D_Scale.json",
+      "content": "player_character_BP/00_char_bp/weapon_table",
+      "sha256": "de9ae5a84c245fd7a9fd5a083b0f2d7b31503604d1fc5dba4990c6f84a094b94",
+      "rowCount": 12
+    },
+    "Table_weapon_hand_R_location": {
+      "json": "Table_weapon_hand_R_location.json",
+      "content": "player_character_BP/00_char_bp/weapon_table",
+      "sha256": "9c1bf304ddec558f9b0adbc3066187de85b7b2560ad565502fbe905a2675f09a",
+      "rowCount": 12
+    },
+    "tabel_bullet_make": {
+      "json": "tabel_bullet_make.json",
+      "content": "player_character_BP/00_char_bp/Damage_type",
+      "sha256": "4fd883522f1105ed0224700c222a4993737c03483b5966b49d57e9ead9ce5c97",
+      "rowCount": 9
+    },
+    "Table_attach_select_data": {
+      "json": "Table_attach_select_data.json",
+      "content": "player_character_BP/00_char_bp/weapon_table",
+      "sha256": "f09616d0c3e983de1e37cab5a815f1ba40b038af3f20da9eaeaeaf40f55ce50d",
+      "rowCount": 72
+    },
+    "Table_attach_data": {
+      "json": "Table_attach_data.json",
+      "content": "player_character_BP/00_char_bp/weapon_table/table",
+      "sha256": "eaa030efdcb034b743ee2b0d3e16c9c9697c3837e825ab7a14bc5710009052b9",
+      "rowCount": 107
+    },
+    "00_gun_type": {
+      "json": "00_gun_type.json",
+      "content": "WeaponFactory/Z_GunType_Enum",
+      "sha256": "57c8c148600da7214fe6ecc0d8dfca37682d6732400e841e7e2050966d9b300d",
+      "rowCount": 14
+    }
+  },
+  "preconditions": [
+    {
+      "kind": "row_count",
+      "asset": "Table_gun_data",
+      "count": 9
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_gun_data",
+      "row": "11"
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_gun_data",
+      "row": "10"
+    },
+    {
+      "kind": "row_present",
+      "asset": "Table_gun_data",
+      "row": "2"
+    },
+    {
+      "kind": "field_value",
+      "asset": "Table_gun_data",
+      "row": "2",
+      "field": "gun_type",
+      "equals": "00_gun_type::NewEnumerator12"
+    },
+    {
+      "kind": "field_value",
+      "asset": "Table_gun_data",
+      "row": "2",
+      "field": "gun_type_number",
+      "equals": 2
+    },
+    {
+      "kind": "field_value",
+      "asset": "Table_gun_data",
+      "row": "2",
+      "field": "gun_damage",
+      "equals": 700.0
+    },
+    {
+      "kind": "field_value",
+      "asset": "Table_gun_data",
+      "row": "2",
+      "field": "ammo_pack",
+      "equals": 364
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_gun_select_table",
+      "row": "12"
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_gun_select_table",
+      "row": "11"
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_weapon_actor_3D_Scale",
+      "row": "14"
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_weapon_hand_R_location",
+      "row": "14"
+    },
+    {
+      "kind": "row_absent",
+      "asset": "tabel_bullet_make",
+      "row": "11"
+    },
+    {
+      "kind": "row_absent",
+      "asset": "Table_attach_select_data",
+      "row": "81"
+    },
+    {
+      "kind": "enum_member_absent",
+      "asset": "00_gun_type",
+      "member": "NewEnumerator14"
+    },
+    {
+      "kind": "enum_value",
+      "asset": "00_gun_type",
+      "member": "00_gun_type::00_gun_MAX",
+      "equals": 13
+    },
+    {
+      "kind": "protected_id",
+      "asset": "Table_attach_data",
+      "row": "108"
+    }
+  ],
+  "operations": [
+    {
+      "seq": 1,
+      "kind": "insert_row",
+      "asset": "Table_gun_data",
+      "row": "11",
+      "donorRow": "2",
+      "set": {
+        "gun_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        },
+        "gun_type_number": 11,
+        "gun_damage": 1400.0,
+        "shooting_delay": 0.800000011920929,
+        "shooting_range": 4400.0,
+        "shooting_recoil_up": -30.0,
+        "shooting_recoil_left": -6.0,
+        "shooting_recoil_right": 6.0,
+        "gun_name": {
+          "text": "更大的重型手枪",
+          "key": "LHP_GunName"
+        },
+        "gun_text": {
+          "text": "以重型手枪为蓝本放大的双倍口径型号。枪身线性放大两倍，单发伤害、射程与后坐力均为原型两倍，射击间隔加倍，备弹沿用原型配置。",
+          "key": "LHP_GunText"
+        }
+      },
+      "preserve": [
+        "ammo_pack",
+        "ammo_max",
+        "ammo_current",
+        "reload_time",
+        "reload_time_on_hook",
+        "shooting_spread",
+        "state_rate",
+        "state_crouch_rate",
+        "shooting_mode_auto?",
+        "weapon_class_path",
+        "weapon_main_actor__Anim_data",
+        "gun_image",
+        "sound_*",
+        "attach_slot_*"
+      ],
+      "provenance": {
+        "donor": "Table_gun_data::2",
+        "donorGunType": "00_gun_type::NewEnumerator12",
+        "reason": "clone vanilla heavy pistol; only requested stats/presentation change"
+      }
+    },
+    {
+      "seq": 2,
+      "kind": "insert_row",
+      "asset": "Table_gun_info_table",
+      "row": "11",
+      "donorRow": "2",
+      "set": {
+        "gun_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        },
+        "gun_name": {
+          "text": "更大的重型手枪",
+          "key": "LHP_InfoName"
+        },
+        "gun_text": {
+          "text": "以重型手枪为蓝本放大的双倍口径型号。枪身线性放大两倍，单发伤害、射程与后坐力均为原型两倍，射击间隔加倍，备弹沿用原型配置。",
+          "key": "LHP_InfoText"
+        }
+      },
+      "provenance": {
+        "donor": "Table_gun_info_table::2",
+        "reason": "matching info row for the new gun type"
+      }
+    },
+    {
+      "seq": 3,
+      "kind": "insert_row",
+      "asset": "Table_gun_select_table",
+      "row": "12",
+      "donorRow": "8",
+      "set": {
+        "gun_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        },
+        "gun_name_CN": {
+          "text": "更大的重型手枪",
+          "key": "LHP_SelectCN"
+        },
+        "gun_name_EN": {
+          "text": "Larger Heavy Pistol",
+          "key": "LHP_SelectEN"
+        }
+      },
+      "provenance": {
+        "donor": "Table_gun_select_table::8",
+        "reason": "primary-picker option; the central UI stage owns this row"
+      },
+      "ownedBy": "central-ui"
+    },
+    {
+      "seq": 4,
+      "kind": "insert_row",
+      "asset": "Table_weapon_actor_3D_Scale",
+      "row": "14",
+      "donorRow": "3",
+      "set": {
+        "weapon_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        }
+      },
+      "provenance": {
+        "donor": "Table_weapon_actor_3D_Scale::3",
+        "reason": "new scale row for the new gun type"
+      }
+    },
+    {
+      "seq": 5,
+      "kind": "set_field",
+      "asset": "Table_weapon_actor_3D_Scale",
+      "row": "14",
+      "field": "weapon_Scale",
+      "value": [
+        {
+          "$type": "UAssetAPI.PropertyTypes.Structs.VectorPropertyData, UAssetAPI",
+          "Name": "weapon_Scale_4_F447BCF94C858197A0BEC380398E68BD",
+          "ArrayIndex": 0,
+          "PropertyGuid": null,
+          "IsZero": false,
+          "PropertyTagFlags": "None",
+          "PropertyTypeName": null,
+          "PropertyTagExtensions": "NoExtension",
+          "Value": {
+            "$type": "UAssetAPI.UnrealTypes.FVector, UAssetAPI",
+            "X": 1.399999976158142,
+            "Y": 1.399999976158142,
+            "Z": 1.399999976158142
+          }
+        }
+      ],
+      "provenance": {
+        "donor": "Table_weapon_actor_3D_Scale::3",
+        "reason": "2x linear actor scale consumed by WP_get_weapon_actor_scale"
+      }
+    },
+    {
+      "seq": 6,
+      "kind": "insert_row",
+      "asset": "Table_weapon_hand_R_location",
+      "row": "14",
+      "donorRow": "3",
+      "set": {
+        "weapon_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        }
+      },
+      "provenance": {
+        "donor": "Table_weapon_hand_R_location::3",
+        "reason": "reuse vanilla heavy pistol right-hand/aim placement"
+      }
+    },
+    {
+      "seq": 7,
+      "kind": "insert_row",
+      "asset": "tabel_bullet_make",
+      "row": "11",
+      "donorRow": "2",
+      "set": {
+        "gun_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        }
+      },
+      "provenance": {
+        "donor": "tabel_bullet_make::2",
+        "reason": "preserve vanilla heavy pistol bullet crafting rates"
+      }
+    },
+    {
+      "seq": 8,
+      "kind": "insert_rows_from_donors",
+      "asset": "Table_attach_select_data",
+      "rows": [
+        {
+          "row": "81",
+          "donorRow": "9"
+        },
+        {
+          "row": "82",
+          "donorRow": "10"
+        },
+        {
+          "row": "83",
+          "donorRow": "11"
+        },
+        {
+          "row": "84",
+          "donorRow": "12"
+        },
+        {
+          "row": "85",
+          "donorRow": "13"
+        },
+        {
+          "row": "86",
+          "donorRow": "14"
+        },
+        {
+          "row": "87",
+          "donorRow": "15"
+        },
+        {
+          "row": "88",
+          "donorRow": "16"
+        }
+      ],
+      "set": {
+        "weapon_type": {
+          "enum": "00_gun_type::NewEnumerator14"
+        }
+      },
+      "provenance": {
+        "donor": "Table_attach_select_data::9-16",
+        "reason": "same eight attachment slots and vanilla attachment ids as the heavy pistol"
+      }
+    },
+    {
+      "seq": 9,
+      "kind": "enum_insert",
+      "asset": "00_gun_type",
+      "member": "NewEnumerator14",
+      "value": 14,
+      "displayCN": "更大的重型手枪",
+      "displayEN": "Larger Heavy Pistol",
+      "provenance": {
+        "donor": "00_gun_type::00_gun_MAX sentinel",
+        "reason": "new enum member 14; the central UI stage inserts it"
+      },
+      "ownedBy": "central-ui"
+    }
+  ],
+  "expectedAfter": [
+    {
+      "asset": "Table_gun_data",
+      "row": "11",
+      "fields": {
+        "gun_type": "00_gun_type::NewEnumerator14",
+        "gun_type_number": 11,
+        "gun_damage": 1400.0,
+        "shooting_delay": 0.800000011920929,
+        "shooting_range": 4400.0,
+        "shooting_recoil_up": -30.0,
+        "shooting_recoil_left": -6.0,
+        "shooting_recoil_right": 6.0,
+        "reload_time": 2.5,
+        "ammo_max": 7,
+        "ammo_pack": 364,
+        "shooting_mode_auto?": false,
+        "weapon_class_path": "/Game/WeaponFactory/00_Blueprints_main/Z_GUN_child/MP_bp_pistal_heavy_child.MP_bp_pistal_heavy_child_C"
+      }
+    },
+    {
+      "asset": "Table_gun_info_table",
+      "row": "11",
+      "fields": {
+        "gun_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_gun_select_table",
+      "row": "12",
+      "fields": {
+        "gun_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_weapon_actor_3D_Scale",
+      "row": "14",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_weapon_hand_R_location",
+      "row": "14",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "tabel_bullet_make",
+      "row": "11",
+      "fields": {
+        "gun_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "81",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "82",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "83",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "84",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "85",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "86",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "87",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    },
+    {
+      "asset": "Table_attach_select_data",
+      "row": "88",
+      "fields": {
+        "weapon_type": "00_gun_type::NewEnumerator14"
+      }
+    }
+  ],
+  "expectedEnum": {
+    "member": "00_gun_type::NewEnumerator14",
+    "ordinal": 14,
+    "maxOrdinal": 15,
+    "displayCN": "更大的重型手枪"
+  },
+  "expectedScale": {
+    "row": "14",
+    "field": "weapon_Scale",
+    "vector": [
+      1.399999976158142,
+      1.399999976158142,
+      1.399999976158142
+    ]
+  },
+  "expectedHand": {
+    "row": "14",
+    "donorRow": "3"
+  },
+  "uiPlan": {
+    "schema": "g2.r7.ui-plan.v1",
+    "modId": "g2.large_heavy_pistol",
+    "targetGunTypeOrdinal": 14,
+    "donorGunTypeOrdinal": 3,
+    "selectionRow": 12,
+    "widgetRow": 8,
+    "sidearmWidgetsTouched": false,
+    "operations": [
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_number_by_gun_type",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "value": 11,
+        "baselineValue": 0,
+        "reason": "switch has no case for a new selection row; reuse an empty case"
+      },
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_main_weapon_select",
+        "function": "get_weapon_number_by_gun_type",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "value": 11,
+        "baselineValue": 0,
+        "reason": "switch has no case for a new selection row; reuse an empty case"
+      },
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_weapon_box_gun_child_1",
+        "function": "get_weapon_LOCO_number_by_gun_type",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "value": 12,
+        "baselineValue": 0,
+        "reason": "switch has no case for a new selection row; reuse an empty case"
+      },
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_weapon_box_gun_child_1",
+        "function": "get_gun_type_by_weapon_LOCO_number",
+        "switch": 0,
+        "oldCase": 1,
+        "case": 12,
+        "value": 14,
+        "baselineValue": 0,
+        "reason": "switch has no case for a new selection row; reuse an empty case"
+      },
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_weapon_change_gun_child_1",
+        "function": "get_weapon_LOCO_number_by_gun_type",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "value": 12,
+        "baselineValue": 0,
+        "reason": "switch has no case for a new selection row; reuse an empty case"
+      },
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_weapon_change_gun_child_1",
+        "function": "get_gun_type_by_weapon_LOCO_number",
+        "switch": 0,
+        "oldCase": 1,
+        "case": 12,
+        "value": 14,
+        "baselineValue": 0,
+        "reason": "switch has no case for a new selection row; reuse an empty case"
+      },
+      {
+        "kind": "case_reindex_set_int",
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "update_weapon_image/name",
+        "switch": 0,
+        "oldCase": 12,
+        "case": 14,
+        "value": 11,
+        "baselineValue": null,
+        "reason": "reuse the live-HUD spare case for the new gun type"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "update_weapon_image/name",
+        "switch": 1,
+        "oldCase": 12,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___text_Variable_12",
+        "donorVariable": "___text_Variable_4"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___text_Variable_12",
+        "donorVariable": "___text_Variable_20"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 1,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___text_Variable_25",
+        "donorVariable": "___text_Variable_7"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 2,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___text_Variable_39",
+        "donorVariable": "___text_Variable_31"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 3,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___text_Variable_24",
+        "donorVariable": "___text_Variable_44"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 1,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___byte_Variable_18",
+        "donorVariable": "weapon_1_attach_pistol_heavy"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 2,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___byte_Variable_12",
+        "donorVariable": "weapon_2_attach_pistol_heavy"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 3,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___byte_Variable_7",
+        "donorVariable": "weapon_3_attach_pistol_heavy"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 4,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___byte_Variable_2",
+        "donorVariable": "weapon_AI_1_attach_pistol_heavy"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 5,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___byte_Variable_23",
+        "donorVariable": "weapon_AI_2_attach_pistol_heavy"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 6,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___byte_Variable_28",
+        "donorVariable": "weapon_AI_3_attach_pistol_heavy"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "MP_bp_Weapon_main",
+        "function": "set_attach_child_actor",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___int_Variable",
+        "donorVariable": "___int_Variable_5"
+      },
+      {
+        "kind": "case_reindex_alias",
+        "asset": "MP_bp_Weapon_main",
+        "function": "set_attach_child_actor_NPC",
+        "switch": 0,
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___int_Variable",
+        "donorVariable": "___int_Variable_5"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 28364,
+        "indexVariable": "___byte_Variable_48",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_24",
+        "donorVariable": "___name_Variable_16"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 30835,
+        "indexVariable": "___byte_Variable_48",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_24",
+        "donorVariable": "___name_Variable_16"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 30854,
+        "indexVariable": "___byte_Variable_48",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_24",
+        "donorVariable": "___name_Variable_16"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 30874,
+        "indexVariable": "___byte_Variable_48",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_24",
+        "donorVariable": "___name_Variable_16"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 14091,
+        "indexVariable": "___byte_Variable_35",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_22",
+        "donorVariable": "___name_Variable_14"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 17824,
+        "indexVariable": "___byte_Variable_35",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_22",
+        "donorVariable": "___name_Variable_14"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 17844,
+        "indexVariable": "___byte_Variable_35",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_22",
+        "donorVariable": "___name_Variable_14"
+      },
+      {
+        "kind": "ubergraph_case_reindex_alias",
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 17864,
+        "indexVariable": "___byte_Variable_35",
+        "oldCase": 11,
+        "case": 14,
+        "donorCase": 3,
+        "baselineTargetVariable": "___name_Variable_22",
+        "donorVariable": "___name_Variable_14"
+      },
+      {
+        "kind": "primary_picker_entry",
+        "asset": "UI_weapon_box_gun_child_1",
+        "widgetScope": "primary",
+        "selectionRow": 12,
+        "afterSelectionRow": 10,
+        "widgetRow": 8,
+        "labelCN": "更大的重型手枪",
+        "labelEN": "Larger Heavy Pistol",
+        "implementation": "central-ui-adapter",
+        "status": "OFFLINE_ONLY"
+      },
+      {
+        "kind": "primary_picker_entry",
+        "asset": "UI_weapon_change_gun_child_1",
+        "widgetScope": "primary",
+        "selectionRow": 12,
+        "afterSelectionRow": 10,
+        "widgetRow": 8,
+        "labelCN": "更大的重型手枪",
+        "labelEN": "Larger Heavy Pistol",
+        "implementation": "central-ui-adapter",
+        "status": "OFFLINE_ONLY"
+      }
+    ],
+    "expectations": [
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_number_by_gun_type",
+        "argument": 14,
+        "value": 11
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_number_by_gun_type",
+        "argument": 11,
+        "value": 0
+      },
+      {
+        "asset": "UI_main_weapon_select",
+        "function": "get_weapon_number_by_gun_type",
+        "argument": 14,
+        "value": 11
+      },
+      {
+        "asset": "UI_main_weapon_select",
+        "function": "get_weapon_number_by_gun_type",
+        "argument": 11,
+        "value": 0
+      },
+      {
+        "asset": "UI_weapon_box_gun_child_1",
+        "function": "get_weapon_LOCO_number_by_gun_type",
+        "argument": 14,
+        "value": 12
+      },
+      {
+        "asset": "UI_weapon_box_gun_child_1",
+        "function": "get_weapon_LOCO_number_by_gun_type",
+        "argument": 11,
+        "value": 0
+      },
+      {
+        "asset": "UI_weapon_box_gun_child_1",
+        "function": "get_gun_type_by_weapon_LOCO_number",
+        "argument": 12,
+        "value": 14
+      },
+      {
+        "asset": "UI_weapon_box_gun_child_1",
+        "function": "get_gun_type_by_weapon_LOCO_number",
+        "argument": 1,
+        "value": 0
+      },
+      {
+        "asset": "UI_weapon_change_gun_child_1",
+        "function": "get_weapon_LOCO_number_by_gun_type",
+        "argument": 14,
+        "value": 12
+      },
+      {
+        "asset": "UI_weapon_change_gun_child_1",
+        "function": "get_weapon_LOCO_number_by_gun_type",
+        "argument": 11,
+        "value": 0
+      },
+      {
+        "asset": "UI_weapon_change_gun_child_1",
+        "function": "get_gun_type_by_weapon_LOCO_number",
+        "argument": 12,
+        "value": 14
+      },
+      {
+        "asset": "UI_weapon_change_gun_child_1",
+        "function": "get_gun_type_by_weapon_LOCO_number",
+        "argument": 1,
+        "value": 0
+      },
+      {
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "update_weapon_image/name",
+        "switch": 1,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 0,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 1,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 2,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_weapon_box_child_gun_slot",
+        "function": "get_attach_enable_info_all_slot",
+        "switch": 3,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 1,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 2,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 3,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 4,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 5,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "UI_main_weapon_box",
+        "function": "get_weapon_attach_map_by_slot_number_and_weapon",
+        "switch": 6,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "MP_bp_Weapon_main",
+        "function": "set_attach_child_actor",
+        "switch": 0,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "MP_bp_Weapon_main",
+        "function": "set_attach_child_actor_NPC",
+        "switch": 0,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 28364,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 30835,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 30854,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_Child",
+        "function": "ExecuteUbergraph_Player_BP_Child",
+        "instruction": 30874,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 14091,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 17824,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 17844,
+        "case": 14,
+        "sameTermAsCase": 3
+      },
+      {
+        "asset": "Player_BP_AI_friend",
+        "function": "ExecuteUbergraph_Player_BP_AI_friend",
+        "instruction": 17864,
+        "case": 14,
+        "sameTermAsCase": 3
+      }
+    ],
+    "protectedPtrd": {
+      "gunType": "00_gun_type::NewEnumerator13",
+      "selectRow": 11,
+      "touched": false
+    }
+  },
+  "runtime": {
+    "infiniteReserve": {
+      "requested": true,
+      "implemented": false,
+      "status": "BLOCKED",
+      "dataValueWritten": 364,
+      "notInfinite": true,
+      "evidence": {
+        "applyAmmoPackMaxClamp": [
+          null,
+          1,
+          10000
+        ],
+        "gunDataFields": [
+          "ammo_current",
+          "ammo_max",
+          "ammo_pack",
+          "attach_slot_01_Specal_01_Laser",
+          "attach_slot_02_Specal_02_Grip",
+          "attach_slot_03_Specal_03_Knife",
+          "attach_slot_04_butt",
+          "attach_slot_05_mag",
+          "attach_slot_06_scope",
+          "attach_slot_07_muzzle",
+          "attach_slot_08_Tripod",
+          "gun_damage",
+          "gun_image",
+          "gun_name",
+          "gun_text",
+          "gun_type",
+          "gun_type_number",
+          "reload_time",
+          "reload_time_on_hook",
+          "reloading_mode",
+          "shooting_delay",
+          "shooting_mode_auto?",
+          "shooting_range",
+          "shooting_recoil_left",
+          "shooting_recoil_right",
+          "shooting_recoil_up",
+          "shooting_spread",
+          "sound_change_in",
+          "sound_change_out",
+          "sound_empty_hook",
+          "sound_fall_range",
+          "sound_reloading_mag_in",
+          "sound_reloading_mag_out",
+          "sound_reloading_push_hull",
+          "sound_shooting",
+          "sound_shooting_dry",
+          "state_crouch_rate",
+          "state_rate",
+          "weapon_class_path",
+          "weapon_main_actor__Anim_data"
+        ],
+        "infiniteNamedFields": [],
+        "infiniteReserveDataFieldExists": false,
+        "note": "The reserve maximum is Clamp(FTrunc(table*gain),1,10000). No Table_gun_data field encodes infinity, so a finite 99999 would be silently clamped and is not accepted as infinite."
+      },
+      "adapterPlan": {
+        "target": "Player_BP_Child reserve settlement path",
+        "required": "For gun type NewEnumerator14, prevent ammo_pack_current decrement and keep the reserve at ammo_pack_max after reload/supply, or add an authoritative per-weapon infinite-reserve flag. Both are shared-Blueprint runtime changes that require an isolated game test.",
+        "reasonBlocked": "apply_ammo_pack_max clamps table reserve to [1,10000]; no Table_gun_data field encodes infinity. A finite value is not accepted as infinite."
+      }
+    },
+    "modelScale": {
+      "requested": true,
+      "implemented": true,
+      "status": "DONE_COOKED",
+      "factor": 2.0,
+      "table": "Table_weapon_actor_3D_Scale",
+      "row": 14,
+      "value": [
+        1.399999976158142,
+        1.399999976158142,
+        1.399999976158142
+      ],
+      "evidence": "WP_get_weapon_actor_scale result passed to SetActorScale3D",
+      "runtimeVerified": false
+    },
+    "primarySelection": {
+      "requested": true,
+      "implemented": true,
+      "status": "OFFLINE_ONLY",
+      "selectionRow": 12,
+      "uiOperations": 30,
+      "reason": "picker mapping/alias JSON is verified offline; the central R7 UI allocator inserts enum 14, selection row 12 and widget row 8"
+    },
+    "attachmentCompatibility": {
+      "requested": true,
+      "implemented": true,
+      "status": "OFFLINE_ONLY",
+      "vanillaAttachDataRows": [
+        "2",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33",
+        "101"
+      ],
+      "clonedSelectRows": [
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87",
+        "88"
+      ],
+      "reason": "same slot values and vanilla attachment ids are preserved; the attach picker/runtime path is covered by UI aliases but not tested in the published game"
+    }
+  },
+  "status": {
+    "dataStatsDeltas": "DONE_COOKED",
+    "modelScale": "DONE_COOKED",
+    "primarySelection": "OFFLINE_ONLY",
+    "attachmentCompatibility": "OFFLINE_ONLY",
+    "infiniteReserve": "BLOCKED",
+    "realGamePlay": "BLOCKED"
+  },
+  "verification": {
+    "baselineFacts": "build/ReleaseProbe/R7/agent_b/baseline-facts.json",
+    "uiPlan": "build/ReleaseProbe/R7/agent_b/ui-plan.json",
+    "cookedStatic": "build/ReleaseProbe/R7/agent_b/cooked-static"
+  }
+}

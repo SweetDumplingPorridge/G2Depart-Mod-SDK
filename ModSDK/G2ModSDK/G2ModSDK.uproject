@@ -1,0 +1,23 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "4.27",
+  "Category": "Modding",
+  "Description": "G2Depart mod authoring and MCP bridge workspace",
+  "Modules": [
+    {
+      "Name": "G2ModSDK",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "Puerts",
+      "Enabled": true
+    },
+    {
+      "Name": "MCPBridge",
+      "Enabled": true
+    }
+  ]
+}

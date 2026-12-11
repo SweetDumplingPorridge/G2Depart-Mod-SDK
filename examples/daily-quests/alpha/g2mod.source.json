@@ -1,0 +1,33 @@
+{
+  "sourceVersion": 1,
+  "id": "example.daily-alpha",
+  "name": "日常委托 Alpha",
+  "version": "0.1.0",
+  "target": {"gameId": "g2depart", "gameVersion": ">=1.0.52 <1.0.53", "engineVersion": "4.27", "pakVersion": "V11"},
+  "registrations": [
+    {
+      "id": "example.daily-alpha:daily-quest/patrol",
+      "kind": "daily-quest",
+      "detail": {
+        "schemaVersion": 1,
+        "displayName": "Alpha：避难所巡逻",
+        "description": "击败 2 名原版日常委托认可的敌人。达标自动获得 120 信用点。",
+        "objective": {"type": "kill-hostiles", "count": 2},
+        "eligibility": {"minLevel": 1, "completedQuest": -1},
+        "refresh": "stock",
+        "rewards": {"experience": 0, "credits": 120, "research": 0, "ammo": 0}
+      }
+    },
+    {
+      "id": "example.daily-alpha:daily-quest/supply",
+      "kind": "daily-quest",
+      "detail": {
+        "schemaVersion": 1,
+        "displayName": "Alpha：补给线清理",
+        "description": "击败 4 名原版日常委托认可的敌人。达标自动获得 17 科研点与 23 子弹原料。",
+        "objective": {"type": "kill-hostiles", "count": 4},
+        "rewards": {"experience": 0, "credits": 0, "research": 17, "ammo": 23}
+      }
+    }
+  ]
+}

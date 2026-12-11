@@ -1,0 +1,44 @@
+{
+  "sourceVersion": 1,
+  "id": "example.equipment-beta",
+  "name": "装备示例 Beta",
+  "version": "0.1.0",
+  "target": {
+    "gameId": "g2depart",
+    "gameVersion": ">=1.0.52 <1.0.53",
+    "engineVersion": "4.27",
+    "pakVersion": "V11"
+  },
+  "dependencies": [
+    {
+      "id": "example.equipment-alpha",
+      "version": ">=0.1.0 <0.2.0",
+      "kind": "required"
+    }
+  ],
+  "registrations": [
+    {
+      "id": "example.equipment-beta:weapon/reserve-carbine",
+      "kind": "weapon",
+      "detail": {
+        "displayCN": "预备卡宾枪",
+        "displayEN": "Reserve Carbine",
+        "donorGunDataRow": 1,
+        "donorGunSelectRow": 7,
+        "donorHandRow": 2,
+        "donorScaleRow": 2
+      }
+    },
+    {
+      "id": "example.equipment-beta:attachment/range-kit",
+      "kind": "attachment",
+      "detail": {
+        "weaponId": "example.equipment-alpha:weapon/field-carbine",
+        "donorAttachRow": 1,
+        "displayName": "训练配件组",
+        "description": "Beta 为 Alpha 的野战卡宾枪注册的同槽配件。",
+        "researchPoints": 64
+      }
+    }
+  ]
+}

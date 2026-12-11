@@ -1,0 +1,6 @@
+{
+  "descriptionZh": "单发反坦克步枪，使用穿甲弹。单发威力高，射速较低。",
+  "stowedMesh": "/Game/MCPGenerated/R72/SM_PTRD41_BackMount",
+  "stowedScale": 0.45,
+  "stowedRotation": {"Pitch": -4.73165, "Yaw": -90.0, "Roll": 0.0}
+}
