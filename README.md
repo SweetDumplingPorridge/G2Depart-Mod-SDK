@@ -2,7 +2,7 @@
 
 G2Depart 的第三方 Mod 开发工具包。提供内容注册、依赖与冲突解析、稳定内容 ID、作者打包、混合融合和 Mod Profile 管理。作者可实现自定义运行时行为，并通过公开接口调用原版结算。
 
-当前为开发预览。已冻结的构建目标是 G2Depart **1.0.52**、Unreal Engine **4.27.2** 和 Pak V11。L5 独立作者整体验收仍在开发中。
+当前为开发预览。构建迁移目标为 G2Depart **1.0.54**、Unreal Engine **4.27.2** 和 Pak V11。环境自检已识别官方 1.0.54 补丁。当前融合编译器仍使用已验证的未打补丁 **1.0.52**，1.0.54 的 Cooked 适配和 L5 实机验收仍待完成。 [基线迁移状态](docs/SDK-Target-1.0.54.md)
 
 ## 快速开始
 
@@ -16,11 +16,11 @@ python -B -m sdk.author_cli validate .\scratch\ExampleMod
 python -B -m sdk.author_cli package .\examples\daily-quests\alpha --declarations-only --output .\scratch\alpha.g2mod
 ```
 
-实际融合需要自行准备匹配版本的本机游戏、repak 0.2.3 与 UAssetGUI 1.1.0。制作或编译蓝图还需要 UE4.27.2。先用 SDK 自检核对路径及版本，再将作者包交给 `build-mixed`。输出目录应为新路径。
+实际融合需要自行准备本机游戏、repak 0.2.3 与 UAssetGUI 1.1.0。制作或编译蓝图还需要 UE4.27.2。自检默认检查完整的 1.0.54 环境。下面的历史融合用例需要单独的未打补丁 1.0.52 Pak，输出目录应为新路径。
 
 ```powershell
 python -B -m sdk.author_cli doctor --game-root "$gameRoot" --ue-root "$ueRoot" --repak "$repak" --uassetgui "$uassetgui"
-python -B -m sdk.author_cli build-mixed .\scratch\alpha.g2mod --stock-pak "$stockPak" --repak "$repak" --uassetgui "$uassetgui" --output .\scratch\fusion
+python -B -m sdk.author_cli build-mixed .\scratch\alpha.g2mod --stock-pak "$legacyStockPak" --repak "$repak" --uassetgui "$uassetgui" --output .\scratch\fusion
 ```
 
 ## 文档

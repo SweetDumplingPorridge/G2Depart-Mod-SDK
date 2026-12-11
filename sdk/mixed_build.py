@@ -81,6 +81,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
     from manager.g2mod_manager.content_packages import load_package_descriptors
     from manager.g2mod_manager.pak import Repak
     from scripts.sdk_emit_cooked_batch import emit_cooked_batch
+    from .author_doctor import OFFICIAL_PATCH_REL
     from .content_registry import compile_registry
     from .daily_quest_build import (
         PAK_SHA, REPAK_SHA, UASSET_SHA, _fingerprint, _plain, _tools, cooked,
@@ -105,6 +106,9 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
     _plain(dest)
     if not dest.is_absolute() or dest.exists() or not dest.parent.is_dir() or '..' in dest.parts:
         raise ValueError('output needs a fresh absolute path under an existing directory')
+    official_patch = Path(stock_pak).with_name(OFFICIAL_PATCH_REL.name)
+    if official_patch.exists() or official_patch.is_symlink():
+        raise ValueError('official 1.0.54 overlay detected; build-mixed currently requires an unpatched 1.0.52 input')
     paths = [Path(package).absolute() for package in packages]
     for path in paths:
         _plain(path)

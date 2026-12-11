@@ -17,10 +17,14 @@ from pathlib import Path
 SCHEMA = 'g2sdk.author-doctor.v1'
 CHUNK = 1024 * 1024
 PAK_REL = Path('G2_depart/Content/Paks/G2_depart-WindowsNoEditor.pak')
+OFFICIAL_PATCH_REL = PAK_REL.with_name('G2_depart-WindowsNoEditor_0_P.pak')
+TARGET_GAME_VERSION = '1.0.54'
+VERIFIED_BUILD_GAME_VERSION = '1.0.52'
 EXE_REL = Path('G2_depart/Binaries/Win64/G2_depart.exe')
 BUILD_REL = Path('Engine/Build/Build.version')
 EDITOR_REL = Path('Engine/Binaries/Win64/UE4Editor-Cmd.exe')
 PAK_SHA = 'fb307bb742a560766141675392f29eb8a497395f233921f74dc43f7efec217fd'
+OFFICIAL_PATCH_SHA = '1283614d3ef98e80926b3789ff517835abf8cbdd80749311074ece7b55cbee3d'
 REPAK_SHA = 'fcd538e5994b9bb833622d425ae346f4e0692f02d4b0025114a559f9b6286022'
 UASSET_SHA = 'b7d75c0893f1a60e565853ae638bc21f2416cd12c2d9d854e297abb87ceb3263'
 ROOT_ENV = {'game_root': 'G2_GAME_ROOT', 'ue_root': 'UE427_ROOT'}
@@ -77,7 +81,9 @@ def file_check(checks, check_id, label, path, sha, hint):
 
 
 def run_doctor(game_root=None, ue_root=None, repak=None, uassetgui=None, blender=None,
-               env=None, which=None):
+               env=None, which=None, *, game_version=TARGET_GAME_VERSION):
+    if game_version not in (TARGET_GAME_VERSION, VERIFIED_BUILD_GAME_VERSION):
+        raise ValueError('unrecognized G2Depart version for doctor')
     hashes = {'pak': PAK_SHA, 'repak': REPAK_SHA, 'uassetgui': UASSET_SHA}
     game, game_source = choose(game_root, ROOT_ENV['game_root'], env=env, which=which)
     ue, ue_source = choose(ue_root, ROOT_ENV['ue_root'], env=env, which=which)
@@ -100,6 +106,10 @@ def run_doctor(game_root=None, ue_root=None, repak=None, uassetgui=None, blender
                'Game Win64 executable is missing: ' + str(exe), exe)
     file_check(checks, 'game.stock_pak', 'G2Depart v1.0.52 stock pak',
                game / PAK_REL if game else None, hashes['pak'], '; set G2_GAME_ROOT')
+    if game_version == TARGET_GAME_VERSION:
+        file_check(checks, 'game.official_patch_pak', 'G2Depart v1.0.54 official patch Pak',
+                   game / OFFICIAL_PATCH_REL if game else None, OFFICIAL_PATCH_SHA,
+                   '; install the official patch into the local game directory')
     build = ue / BUILD_REL if ue else None
     if build is None:
         record(checks, 'engine.build_version', True, 'FAIL', 'Build.version needs an engine root')
@@ -141,6 +151,8 @@ def run_doctor(game_root=None, ue_root=None, repak=None, uassetgui=None, blender
                'Blender is missing or not a regular file: ' + str(blender_path), blender_path)
     failed = [item['id'] for item in checks if item['required'] and item['status'] != 'PASS']
     return {'schema': SCHEMA, 'status': 'NOT_READY' if failed else 'READY',
+            'targetGameVersion': game_version,
+            'buildCompatibility': 'NOT_VERIFIED' if game_version == TARGET_GAME_VERSION else 'VERIFIED_BASELINE',
             'ready': not failed, 'runtime': {'status': 'NOT_RUN', 'executed': False, 'writes': False},
             'checks': checks, 'failed_checks': failed, 'paths': paths,
             'sources': {'game_root': game_source, 'ue_root': ue_source},
@@ -152,8 +164,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog='python -B -m sdk.author_doctor')
     for flag in ('--game-root', '--ue-root', '--repak', '--uassetgui', '--blender'):
         parser.add_argument(flag, metavar='PATH')
+    parser.add_argument('--game-version', choices=(TARGET_GAME_VERSION, VERIFIED_BUILD_GAME_VERSION),
+                        default=TARGET_GAME_VERSION)
     args = parser.parse_args(argv)
-    report = run_doctor(args.game_root, args.ue_root, args.repak, args.uassetgui, args.blender)
+    report = run_doctor(args.game_root, args.ue_root, args.repak, args.uassetgui, args.blender,
+                        game_version=args.game_version)
     print(json.dumps(report, indent=2, ensure_ascii=True))
     return report['exit_code']
 

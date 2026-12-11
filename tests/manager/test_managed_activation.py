@@ -79,6 +79,15 @@ def test_managed_mixed_build_receipt_requires_deployable_and_verified(vault, ove
             managed_build_receipt(build, packages)
 
 
+def test_legacy_activation_rejects_official_overlay(vault):
+    isolated, _, _, _, _, base = vault
+    patch = base.with_name(activation.OFFICIAL_PATCH_REL.name)
+    patch.write_bytes(b'fixture official patch')
+    with pytest.raises(SdkError, match=r'official 1\.0\.54 overlay detected'):
+        activation._layout(isolated)
+    assert not (base.parent / activation.ACTIVE_PAK).exists()
+
+
 def test_verified_profile_activates_and_rolls_back_preserving_candidate(vault, capsys):
     isolated, packages, receipt, build, source, base = vault
     args = ['--receipt', str(receipt), '--isolated-root', str(isolated), *map(str, reversed(packages))]

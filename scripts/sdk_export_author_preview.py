@@ -107,7 +107,8 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'docs/SDK-Standard-Character.md')
 README, MANIFEST = 'README.md', 'MANIFEST.json'
 TASK_ID = 'SDK-M4-PORTABLE-AUTHOR-PREVIEW'
-TARGET = {'game': 'G2Depart', 'gameVersion': 'v1.0.52',
+TARGET = {'game': 'G2Depart', 'gameVersion': 'v1.0.54', 'buildCompatibility': 'migration-pending',
+          'verifiedBuildGameVersion': 'v1.0.52',
           'engine': 'UE 4.27.2', 'repak': '0.2.3', 'uassetgui': '1.1.0'}
 STAMP, NL = (1980, 1, 1, 0, 0, 0), chr(10)
 RESERVED = {'CON', 'PRN', 'AUX', 'NUL'} | {k + str(i) for k in ('COM', 'LPT') for i in range(1, 10)}
@@ -179,7 +180,10 @@ commands from this extracted directory.
 
 {listing}
 
-The fixed target is G2Depart v1.0.52 on UE 4.27.2. Supply repak 0.2.3 and
+The project targets G2Depart v1.0.54 on UE 4.27.2. Doctor checks the main
+Pak and the official patch Pak. The current preview compiler requires a separate,
+unpatched v1.0.52 baseline while the v1.0.54 Cooked adapters are migrated.
+Supply repak 0.2.3 and
 UAssetGUI 1.1.0 separately. The Python commands use the standard library.
 The sample includes SDK-authored Blueprint source assets. No stock game assets,
 external executables, credentials or saved games are included.

@@ -13,7 +13,7 @@ import stat
 import subprocess
 from uuid import uuid4
 
-from sdk.author_doctor import PAK_SHA
+from sdk.author_doctor import OFFICIAL_PATCH_REL, PAK_SHA
 from sdk.platform_sdk import SdkError
 
 from .managed_receipt import verify_profile_content_lock
@@ -148,6 +148,9 @@ def _layout(isolated_root):
             or not user.is_dir()
             or receipt.get('base') != {'path': str(base), 'sha256': BASE_SHA256}):
         _reject('isolation receipt does not identify this runtime, user directory, and stock Pak')
+    official_patch = runtime / OFFICIAL_PATCH_REL
+    if official_patch.exists() or official_patch.is_symlink():
+        _reject('official 1.0.54 overlay detected; this managed build supports the unpatched 1.0.52 baseline')
     if _sha(base) != BASE_SHA256:
         _reject('isolated stock Pak SHA-256 mismatch')
     return base, root / 'managed-activation'
