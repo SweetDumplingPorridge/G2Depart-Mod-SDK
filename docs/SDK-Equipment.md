@@ -45,6 +45,25 @@ python -B -m sdk.author_cli build-mixed $alpha $beta --stock-pak '<原版 Pak �
 
 `baseStats` 自 0.2.71 起支持 `damage`、`shotIntervalSeconds`、`spread`、`recoilUp`、`recoilLeft`、`recoilRight`、`range`、`reloadSeconds`、`emptyReloadSeconds` 和 `magazineCapacity`。时间使用秒，射程和散布使用与原版枪表一致的单位。伤害和散布可以为零。三项后坐值使用原版有符号字段。时间、射程须大于零，弹匣容量须为正整数并能存入 int32。
 
+### 在 1.0.54 使用武器资源与命名配件槽
+
+武器 `detail.appearance` 可以引用包内作者网格。融合器为该武器克隆原版样板 Actor，将武器数据行独立指向生成类。
+
+```json
+{
+  "mesh": "/Game/G2SDK/<命名空间>/Models/Carbine.Carbine",
+  "meshType": "StaticMesh",
+  "meshLocation": [0, 0, 0],
+  "mounts": { "muzzle": [32, 0, 8], "scope": [4, 0, 12] }
+}
+```
+
+`meshType` 支持 `StaticMesh`（默认）和 `SkeletalMesh`。前者使用样板内唯一的空静态网格组件，后者使用枪械握持骨架。样板若有多个空组件，可用 `meshComponent` 指定其组件名，省略 `_GEN_VARIABLE`。坐标是原版组件父空间的厘米值。挂点名为 `muzzle`、`muzzleFlash`、`shotOrigin`、`ejection`、`aim`、`laser`、`grip`、`knife`、`stock`、`magazine`、`scope`、`tripod`，要求所选样板有该原版组件。生成类、网格路径和挂点坐标在 `bindings.equipment.presentation` 可查。
+
+配件可填写 `detail.slot`，支持 `laser`、`grip`、`knife`、`stock`、`magazine`、`scope`、`muzzle`、`tripod`。融合器在父武器的样板枪型下选择同槽位的原版无脚本配件，或验证作者同时指定的 `donorAttachRow`。只填写旧的 `donorAttachRow` 仍按原版槽位。若样板没有该槽的配件，构建会指出缺失的对应关系。
+
+1.0.54 的突击步枪样板行依次为 `donorGunDataRow: 5`、`donorGunSelectRow: 4`、`donorHandRow: 1`、`donorScaleRow: 1`。该样板提供激光、握把、枪托、弹匣、瞄具和枪口配件。轻型手枪样板依次是 `1/7/2/2`。要使用自有网格，需通过 `package --pak` 和 `build-mixed` 交付。
+
 例如，`"baseStats": {"damage": 320, "shotIntervalSeconds": 0.12, "reloadSeconds": 3.8, "emptyReloadSeconds": 4.5}` 会为这把新枪覆盖四个原版字段。空仓换弹按弹匣剩余 0 发时的原版路径读取，配件与角色修正继续经过原有计算。实际射击间隔、换弹可结束的时刻与实扣伤害要在同一靶位和条件下测量。
 
 ## 当前构建范围

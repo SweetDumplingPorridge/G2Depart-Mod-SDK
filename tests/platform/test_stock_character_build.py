@@ -35,6 +35,21 @@ def test_stock_character_does_not_fall_back_to_repository_fixtures():
         compile_stock_character_assets(_registry({'displayName': 'Scout', 'actionProfile': 'aya'}), sources)
 
 
+def test_character_collects_owned_presentation_requests():
+    from sdk.asset_namespace import asset_namespace
+
+    ns = asset_namespace('test.stock-role')['unrealRoot']
+    body, portrait = f'{ns}/Rig/Body.Body', f'{ns}/UI/Portrait.Portrait'
+    registry = _registry({'displayName': 'Scout', 'actionProfile': 'aya',
+                          'meshVariants': [{'body': body}] * 3, 'portrait': portrait})
+    requests = stock.character_presentation_requests(registry)
+    assert set(requests.values()) == {(body, 'SkeletalMesh'), (portrait, 'Texture2D')}
+    registry['contents']['test.stock-role:character/scout']['detail']['portrait'] = '/Game/Other/Portrait.Portrait'
+    from sdk.owned_presentation import owned_object_requests
+    with pytest.raises(ValueError, match='owner namespace'):
+        list(owned_object_requests(stock.character_presentation_requests(registry)))
+
+
 def test_stock_character_preserves_default_capacity_and_original_registry(monkeypatch):
     content_id = 'test.stock-role:character/scout'
     detail = {'displayName': 'Scout', 'actionProfile': 'aya'}

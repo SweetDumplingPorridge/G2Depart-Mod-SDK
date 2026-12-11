@@ -23,6 +23,19 @@ python -B -m sdk.author_cli build-mixed <author.g2mod> <other.g2mod> --stock-pak
 
 构建只读取原版底包、作者容器和明确传入的固定工具。它生成单一候选 Pak、回执和内容锁。使用 `--previous-lock` 继续同一档案的内容映射。自带角色素材和自定义技能仍由各自的资产及运行时契约接入。
 
+### 在 1.0.54 混合构建绑定自有角色素材
+
+在角色 `detail` 保留 `displayName` 和 `actionProfile`。可增加以下字段，给出作者包内完整且区分大小写的 UE 对象路径。
+
+| 字段 | 资源与作用 |
+| --- | --- |
+| `meshVariants` | 三种原版外观档的数组，每项至少提供 `body` SkeletalMesh。可以为三项指定同一网格。可选 `hair1`、`hair2`、`groom1`、`groom2` 和 `hair1Transform`。 |
+| `portrait` | 作者 Texture2D，应用到编成卡、编成摘要、背包头像和配置队伍页。 |
+| `animationClass` | 作者 AnimBlueprintGeneratedClass，路径形如 `/Game/G2SDK/<命名空间>/Rig/ABP_Role.ABP_Role_C`。为所有自有外观使用对应骨架，并实现角色所需的状态机。 |
+| `idleAnimation` | 作者 AnimSequence。玩家及队友采用单节点循环，用于确认网格和动画引用。完整战斗动作使用 `animationClass`。两项动画字段互斥。 |
+
+在作者工程打包自有资源之后用 `package --pak` 和 `build-mixed`。融合器核验命名空间、资源归属及类型，回执的 `bindings.character.presentation` 给出已绑定对象。原版动作模板仍控制技能及输入。动画蓝图、角色骨骼和游戏内蒙太奇需要对应的兼容动作图。
+
 ### 作者主动技能
 
 在版本 2 的 `g2runtime` 玩家组件中订阅 `character.skill`，并在 `characterIds` 列出本作者已注册的角色稳定 ID。每个角色绑定一个组件。组件实现公共 Blueprint 函数 `G2SDKActivateCharacterSkill(CharacterId: string, Slot: byte) → ReturnValue: float`。`Slot` 为 `0` 基础技能、`1` 必杀。单机玩家通过原版动作、剧情、解锁与冷却条件后，使用当前角色对应的组件。

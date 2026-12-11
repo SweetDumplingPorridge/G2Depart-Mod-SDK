@@ -1,0 +1,53 @@
+"""Owner-scoped Cooked assets used by public appearance declarations."""
+
+from collections import defaultdict
+import re
+
+from .asset_namespace import asset_namespace
+
+
+PACKAGE = re.compile(r'(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+')
+
+
+def owned_object_requests(requests):
+    for (owner, cid, field), (path, kind) in requests.items():
+        namespace = asset_namespace(owner)
+        prefix = namespace['unrealRoot'] + '/'
+        if not isinstance(path, str) or not path.startswith(prefix):
+            raise ValueError(f'{cid}: {field} must be in its owner namespace')
+        package, dot, export = path[len(prefix):].rpartition('.')
+        suffix = '_C' if kind in {'AnimBlueprintGeneratedClass', 'BlueprintGeneratedClass'} else ''
+        if not dot or not PACKAGE.fullmatch(package) or export != package.rsplit('/', 1)[-1] + suffix:
+            raise ValueError(f'{cid}: {field} must be a canonical {kind} object path')
+        yield cid, field, path, kind, namespace['pakRoot'] + '/' + package + '.uasset', owner
+
+
+def verify_public_export(asset, path, kind):
+    name = path.rsplit('.', 1)[-1]
+    imports = asset['Imports']
+    exports = [e for e in asset['Exports'] if e['ObjectName'] == name and e['OuterIndex'] == 0]
+    if len(exports) == 1 and 'RF_Public' in exports[0]['ObjectFlags']:
+        ref = exports[0]['ClassIndex']
+        if -len(imports) <= ref < 0:
+            cls = imports[-ref - 1]
+            outer = cls['OuterIndex']
+            package = '/Script/HairStrandsCore' if kind == 'GroomAsset' else '/Script/Engine'
+            if (cls['ClassName'] == 'Class' and cls['ObjectName'] == kind
+                    and -len(imports) <= outer < 0
+                    and imports[-outer - 1]['ClassName'] == 'Package'
+                    and imports[-outer - 1]['ObjectName'] == package):
+                return exports[0]
+    raise ValueError(f'{path}: expected a public Cooked {kind}')
+
+
+def verify_owned_objects(requests, owned, decode):
+    verified, decoded = defaultdict(set), {}
+    for cid, field, path, kind, header, owner in owned_object_requests(requests):
+        sidecar = header.removesuffix('.uasset') + '.uexp'
+        if any(member not in owned or owned[member][2] != owner for member in (header, sidecar)):
+            raise ValueError(f'{cid}: {field} requires a cooked {kind} in its owning Mod')
+        if header not in decoded:
+            decoded[header] = decode(owned[header][0], header, owner)
+        verify_public_export(decoded[header], path, kind)
+        verified[cid].add(path)
+    return dict(verified)

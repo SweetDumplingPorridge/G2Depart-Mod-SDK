@@ -98,7 +98,8 @@ def _host_registry(packages, host, previous=None):
     return registry
 
 
-def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader=None):
+def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader=None,
+                    verified_appearance=None):
     stock_json = dest / 'stock-json'
     stock_json.mkdir()
     for key in (*ALLOWED_ASSETS, *sorted(ATTACHMENT_ASSETS)):
@@ -106,7 +107,7 @@ def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader
         source = stock_reader(spec.path) if stock_reader else _read_asset(stock, spec.path, None, dest, 'stock')
         cooked.dump_json_compact(source, stock_json / spec.file)
     provider = OriginalAssets(stock_json)
-    weapons = plan_weapon_data(registry, provider)
+    weapons = plan_weapon_data(registry, provider, verified_appearance=verified_appearance)
     bindings = weapons['bindings']
     attachment = plan_attachment_data(registry, bindings, provider, verified_meshes=verified_meshes)
     assets = {asset.path: asset.json for asset in merge_asset_operations(

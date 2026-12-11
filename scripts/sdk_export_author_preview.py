@@ -30,6 +30,8 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'sdk/character_data_adapter.py', 'sdk/character_runtime_profile.py',
              'scripts/sdk_character_action_audit.py', 'scripts/sdk_cooked_blink_module.py',
              'scripts/sdk_cooked_graph_layout.py', 'scripts/sdk_cooked_imports.py',
+             'scripts/sdk_cooked_character_animation_class.py', 'sdk/owned_presentation.py',
+             'sdk/weapon_presentation.py',
              'scripts/sdk_cooked_character_scroll.py', 'scripts/sdk_cooked_character_widgets.py',
              'scripts/sdk_cooked_talent_achievement.py', 'scripts/sdk_cooked_talent_predicates.py',
              'scripts/sdk_cooked_independent_talent_ui.py', 'scripts/sdk_cooked_independent_talent_learning.py',

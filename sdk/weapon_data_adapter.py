@@ -189,7 +189,7 @@ def _overrides(asset, item):
     return {'weapon_type': reference}
 
 
-def plan_weapon_data(registry, provider):
+def plan_weapon_data(registry, provider, *, verified_appearance=None):
     '''Plan offline weapon data operations from a trusted compiler registry.'''
     if registry.get('schema') != REGISTRY_SCHEMA:
         raise WeaponDataPlanError('unsupported content registry schema')
@@ -226,8 +226,10 @@ def plan_weapon_data(registry, provider):
     planned = []
     for slot, key, entry, mod_id in entries:
         detail = entry['detail']
-        if set(detail) - {'baseStats'} != _DETAIL_FIELDS:
+        if set(detail) - {'baseStats', 'appearance'} != _DETAIL_FIELDS:
             raise WeaponDataPlanError(f'{key} detail fields are not strict')
+        if 'appearance' in detail and key not in (verified_appearance or {}):
+            raise WeaponDataPlanError(f'{key}: appearance requires a verified owned asset through build-mixed')
         try:
             stats = weapon_stat_overrides(detail['baseStats']) if 'baseStats' in detail else {}
         except WeaponDataPlanError as exc:

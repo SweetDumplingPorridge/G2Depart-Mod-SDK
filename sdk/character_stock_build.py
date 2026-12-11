@@ -126,7 +126,8 @@ def _profiles(registry):
         if record['kind'] != 'character':
             continue
         detail = record.get('detail')
-        if (not isinstance(detail, Mapping) or set(detail) != {'actionProfile', 'displayName'}
+        if (not isinstance(detail, Mapping)
+                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation'} != {'actionProfile', 'displayName'}
                 or not isinstance(detail['displayName'], str) or not detail['displayName'].strip()
                 or not isinstance(detail['actionProfile'], str) or detail['actionProfile'] not in DONORS):
             raise ValueError(
@@ -134,6 +135,33 @@ def _profiles(registry):
             )
         profiles[content_id] = detail['actionProfile']
     return profiles
+
+
+def character_presentation_requests(registry):
+    requests = {}
+    for cid in _profiles(registry):
+        record = registry['contents'][cid]
+        owner = record['provenance']['modId']
+        detail = record['detail']
+        if {'animationClass', 'idleAnimation'} <= detail.keys():
+            raise ValueError(f'{cid}: choose animationClass or idleAnimation')
+        if 'meshVariants' in detail:
+            variants = detail['meshVariants']
+            if not isinstance(variants, list) or len(variants) != 3:
+                raise ValueError(f'{cid}: meshVariants must be exactly three')
+            for index, variant in enumerate(variants):
+                if (not isinstance(variant, Mapping) or not variant.get('body')
+                        or variant.keys() - {*(key for _, key in MESH_FIELDS), 'hair1Transform'}):
+                    raise ValueError(f'{cid}: invalid mesh variant {index}')
+                for _, key in MESH_FIELDS:
+                    if variant.get(key) is not None:
+                        kind = 'GroomAsset' if key.startswith('groom') else 'SkeletalMesh'
+                        requests[owner, cid, f'meshVariants[{index}].{key}'] = (variant[key], kind)
+        for key, kind in (('portrait', 'Texture2D'), ('animationClass', 'AnimBlueprintGeneratedClass'),
+                          ('idleAnimation', 'AnimSequence')):
+            if key in detail:
+                requests[owner, cid, key] = detail[key], kind
+    return requests
 
 
 def _backpack_capacity(parent):
@@ -154,11 +182,16 @@ def _load_compiler():
     return compile_character_batch
 
 
-def compile_stock_character_assets(registry, sources):
+def compile_stock_character_assets(registry, sources, *, verified_assets=None):
     """Compile stock-role declarations against decoded, caller-verified members."""
     profiles = _profiles(registry)
     if not profiles:
         return {}, {'bindings': {}}
+    requested = character_presentation_requests(registry)
+    verified_assets = verified_assets or {}
+    for (_, cid, field), (path, _) in requested.items():
+        if path not in verified_assets.get(cid, ()):
+            raise ValueError(f'{cid}: {field} requires a verified author asset')
     missing = sorted(CHARACTER_SOURCES - sources.keys())
     if missing:
         raise ValueError('stock character source members missing: ' + ', '.join(missing))
@@ -172,14 +205,36 @@ def compile_stock_character_assets(registry, sources):
     capacity = _backpack_capacity(base['playerParent'])
     owned = defaultdict(set)
     child, child_idle, summary, backpack, team = {}, {}, {}, {}, {}
+    custom_portraits, animations = {}, {}
+    if any('portrait' in registry['contents'][cid]['detail'] for cid in profiles):
+        for group, keys in ((base, ('childPicker', 'picker')), (others, ('backpackChild', 'configurationPage'))):
+            for key in keys:
+                group[key] = deepcopy(group[key])
     for content_id, profile in profiles.items():
         record = normalized['contents'][content_id]
-        variants = _variants(base['meshTable'], base['player'], profile)
+        portrait = record['detail'].pop('portrait', None)
+        animation = record['detail'].pop('animationClass', None)
+        if animation is not None:
+            animations[content_id] = animation, 'AnimBlueprintGeneratedClass'
+        idle = record['detail'].pop('idleAnimation', None)
+        if idle is not None:
+            animations[content_id] = idle, 'AnimSequence'
+        variants = record['detail'].get('meshVariants')
+        if variants is None:
+            variants = _variants(base['meshTable'], base['player'], profile)
         record['detail']['meshVariants'] = variants
         record['detail']['backpackCapacity'] = capacity
         paths = owned[record['provenance']['modId']]
         paths.update(value for variant in variants for key, value in variant.items()
-                     if key != 'hair1Transform')
+                     if key != 'hair1Transform' and value is not None)
+        if portrait:
+            from scripts.sdk_cooked_imports import texture_import
+            custom_portraits[content_id] = portrait
+            child[content_id] = child_idle[content_id] = texture_import(base['childPicker'], portrait)
+            summary[content_id] = texture_import(base['picker'], portrait)
+            backpack[content_id] = texture_import(others['backpackChild'], portrait)
+            team[content_id] = texture_import(others['configurationPage'], portrait)
+            continue
         _, _, tile, code, short = DONORS[profile]
         textures = '/Game/RoboBars/Textures/new/'
         child[content_id] = _texture_import(base['childPicker'], textures + 'character_select/C_i_' + tile)
@@ -217,4 +272,16 @@ def compile_stock_character_assets(registry, sources):
         raise ValueError('character compiler emitted overlapping or unexpected members')
     if result['requiredCookedPackages']:
         raise ValueError('stock character unexpectedly requires generated assets')
-    return assets, {'bindings': result['bindings'], 'donors': profiles}
+    evidence = {'bindings': result['bindings'], 'donors': profiles}
+    if animations:
+        from scripts.sdk_cooked_character_animation_class import bind_animation_classes
+        by_row = {row: animations[cid] for cid, binding in result['bindings'].items()
+                  if cid in animations for row in binding['meshRows']}
+        for key in ('player', 'companion'):
+            bind_animation_classes(assets[_member(ROLE_SOURCES[key])], by_row)
+    if requested:
+        evidence['presentation'] = {cid: {
+            'meshVariants': normalized['contents'][cid]['detail']['meshVariants'],
+            'portrait': custom_portraits.get(cid), 'animation': animations.get(cid),
+        } for cid in profiles if cid in verified_assets}
+    return assets, evidence

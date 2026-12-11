@@ -196,7 +196,14 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
 
         character_members = set()
         if 'character' in kinds:
-            assets, bindings['character'] = compile_stock_character_assets(registry, read_sources(CHARACTER_SOURCES))
+            from .character_stock_build import character_presentation_requests
+            from .owned_presentation import verify_owned_objects
+            verified = verify_owned_objects(character_presentation_requests(registry), owned,
+                                            lambda pak, member, owner: _read_asset(pak, member, None, dest,
+                                                                                  'role-presentation-' + owner))
+            assets, bindings['character'] = compile_stock_character_assets(
+                registry, read_sources(CHARACTER_SOURCES), verified_assets=verified,
+            )
             character_members.update(assets)
             effective.update(assets)
 
@@ -234,7 +241,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             bindings.update(evidence)
             effective.update(assets)
 
-        donors = {}
+        donors, weapon_presentation = {}, {}
         if 'weapon' in kinds:
             from .attachment_display import (
                 DISPLAY_TABLE, compile_display_table, display_mesh_assets, verify_display_mesh,
@@ -242,6 +249,11 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             from .equipment_runtime_build import (
                 _equipment_data, compile_equipment_runtime_assets, equipment_runtime_source_paths,
                 verify_equipment_runtime_asset,
+            )
+            from .owned_presentation import verify_owned_objects
+            from .weapon_extension_sdk import ASSET_INDEX
+            from .weapon_presentation import (
+                compile_weapon_presentations, verify_weapon_presentation, weapon_presentation_requests,
             )
             display_meshes, decoded_meshes = {}, set()
             for cid, (path, header, owner) in display_mesh_assets(registry).items():
@@ -253,11 +265,23 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                     verify_display_mesh(mesh, path)
                     decoded_meshes.add(path)
                 display_meshes[cid] = path
+            verified_appearance = verify_owned_objects(
+                weapon_presentation_requests(registry), owned,
+                lambda pak, member, owner: _read_asset(pak, member, None, dest, 'weapon-presentation-' + owner),
+            )
             data, weapons, attachments, donors = _equipment_data(
                 registry, stock, dest, verified_meshes=display_meshes, stock_reader=read_stock,
+                verified_appearance=verified_appearance,
             )
+            generated, presentation = compile_weapon_presentations(
+                registry, weapons, data[ASSET_INDEX['gun_data'].path], verified_appearance, read_stock,
+            )
+            weapon_presentation = {item['member']: item for item in presentation.values()}
             sources = read_sources(equipment_runtime_source_paths(include_research=bool(attachments)))
             assets, evidence = compile_equipment_runtime_assets(registry, data, weapons, attachments, donors, sources)
+            if presentation:
+                evidence['presentation'] = presentation
+                assets.update(generated)
             if display_meshes:
                 assets[DISPLAY_TABLE] = compile_display_table(read_sources([DISPLAY_TABLE])[DISPLAY_TABLE],
                                                              registry, attachments, display_meshes)
@@ -502,6 +526,8 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
 
         def verify(member, expected, actual):
             verify_talent(member, expected, actual)
+            if member in weapon_presentation:
+                verify_weapon_presentation(actual, weapon_presentation[member])
             if member in character_members and any('ScriptBytecode' in export for export in actual['Exports']):
                 cooked.verify_blueprint_structure(actual)
             if member in save_members:

@@ -6,8 +6,8 @@ def add_names(asset, names):
     asset['NameMap'].extend(name for name in dict.fromkeys(names) if name not in asset['NameMap'])
 
 
-def texture_import(asset, object_path):
-    """Import a verified Texture2D using the same package/object shape as retail."""
+def object_import(asset, object_path, kind):
+    """Import a verified object using the same package/object shape as retail."""
     package, name = object_path.rsplit('.', 1)
 
     def add(object_name, outer, class_name, class_package):
@@ -20,7 +20,11 @@ def texture_import(asset, object_path):
         return -asset['Imports'].index(item) - 1
 
     return add(name, add(package, 0, 'Package', '/Script/CoreUObject'),
-               'Texture2D', '/Script/Engine')
+               kind, '/Script/Engine')
+
+
+def texture_import(asset, object_path):
+    return object_import(asset, object_path, 'Texture2D')
 
 
 def remap_import(asset, donor, index):

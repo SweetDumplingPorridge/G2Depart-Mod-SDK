@@ -54,7 +54,9 @@ def compile_display_table(stock, registry, bindings, verified_meshes):
     by_id = {row['Name']: row for row in target}
     names = asset['NameMap']
     for cid, path in sorted(verified_meshes.items()):
-        donor_id = str(registry['contents'][cid]['detail']['donorAttachRow'])
+        binding = bindings[cid]
+        donor_id = str(binding['donorAttachRow'] if 'donorAttachRow' in binding
+                       else registry['contents'][cid]['detail']['donorAttachRow'])
         row_id = str(bindings[cid]['attachRow'])
         if row_id in by_id:
             raise ValueError(f'{cid}: display row {row_id} is already allocated')

@@ -19,7 +19,11 @@ ATTACHMENT_KIND = 'attachment'
 WEAPON_KIND = 'weapon'
 ENUM_PREFIX = 'MP_weapon_attach_type_Enum::NewEnumerator'
 FLOAT32_MAX = 3.4028234663852886e38
-DETAIL_FIELDS = frozenset({'weaponId', 'donorAttachRow', 'displayName', 'description', 'researchPoints'})
+DETAIL_FIELDS = frozenset({'weaponId', 'displayName', 'description', 'researchPoints'})
+ATTACHMENT_SLOTS = {
+    name: ENUM_PREFIX + str(index)
+    for index, name in enumerate(('laser', 'grip', 'knife', 'stock', 'magazine', 'scope', 'muzzle', 'tripod'))
+}
 TEXT_NAMESPACE = 'G2ModSDK'
 PENDING_ROUTES = ('ui', 'actor', 'research', 'save')
 
@@ -67,8 +71,10 @@ def _suffix(enum_name: Any, label: str) -> int:
 
 def _detail(content_id: str, record: Mapping[str, Any], verified_meshes) -> dict[str, Any]:
     detail = record.get('detail')
-    if not isinstance(detail, Mapping) or set(detail) - {'displayMesh'} != DETAIL_FIELDS:
-        _fail(f'{content_id}: detail must carry {sorted(DETAIL_FIELDS)} with optional displayMesh')
+    if (not isinstance(detail, Mapping)
+            or set(detail) - {'displayMesh', 'slot', 'donorAttachRow'} != DETAIL_FIELDS
+            or not {'slot', 'donorAttachRow'} & detail.keys()):
+        _fail(f'{content_id}: attachment requires slot or donorAttachRow and {sorted(DETAIL_FIELDS)}')
     if 'displayMesh' in detail and (verified_meshes is None or
                                   content_id not in verified_meshes or
                                   detail['displayMesh'] != verified_meshes[content_id]):
@@ -84,7 +90,9 @@ def _detail(content_id: str, record: Mapping[str, Any], verified_meshes) -> dict
         _fail(f'{content_id}: detail.researchPoints must be finite, non-negative and fit Float32')
     return {
         'weaponId': _text(detail['weaponId'], f'{content_id}: detail.weaponId'),
-        'donorAttachRow': _positive(detail['donorAttachRow'], f'{content_id}: detail.donorAttachRow'),
+        'donorAttachRow': (_positive(detail['donorAttachRow'], f'{content_id}: donorAttachRow')
+                           if 'donorAttachRow' in detail else None),
+        'slot': _text(detail['slot'], f'{content_id}: slot') if 'slot' in detail else None,
         'displayName': _text(detail['displayName'], f'{content_id}: detail.displayName'),
         'description': _text(detail['description'], f'{content_id}: detail.description'),
         'researchPoints': points,
@@ -102,6 +110,27 @@ def _donor(data_rows: Mapping[str, Mapping[str, Any]], row_number: int, content_
     _suffix(slot_enum, f'{content_id}: donor attach_type_class')
     gun_type = _text(value(row, 'gun_type_class'), f'{content_id}: donor gun_type_class')
     return slot_enum, gun_type
+
+
+def choose_attachment_donor(data_rows, gun_type, detail, content_id):
+    slot = detail.get('slot')
+    if slot is not None and slot not in ATTACHMENT_SLOTS:
+        _fail(f'{content_id}: unknown attachment slot {slot}; choose from {", ".join(ATTACHMENT_SLOTS)}')
+    wanted = ATTACHMENT_SLOTS.get(slot)
+    donor = detail.get('donorAttachRow')
+    if donor is not None:
+        native_slot, native_gun = _donor(data_rows, donor, content_id)
+        if native_gun != gun_type:
+            _fail(f'{content_id}: stock attachment donor does not match the weapon donor')
+        if wanted is not None and wanted != native_slot:
+            _fail(f'{content_id}: stock attachment donor {donor} is incompatible with slot {slot}')
+        return donor, native_slot
+    for number in sorted(data_rows, key=int):
+        row = data_rows[number]
+        if (value(row, 'gun_type_class') == gun_type and value(row, 'attach_type_class') == wanted
+                and value(row, 'attach_only_script') is False and value(row, 'attach_have_script') is False):
+            return int(number), wanted
+    _fail(f'{content_id}: no stock donor for slot {slot} on {gun_type}')
 
 
 def _binding(weapon_id: str, weapon_bindings: Mapping[str, Any]) -> tuple[str, int]:
@@ -169,10 +198,11 @@ def plan_attachment_data(registry: Mapping[str, Any], weapon_bindings: Mapping[s
         ContentID.parse(weapon_id, owner=weapon_owner)
         weapon_slot = _positive(weapon.get('slot'), f'{weapon_id}: slot')
         member, ordinal = _binding(weapon_id, weapon_bindings)
-        slot_enum, gun_type = _donor(data_rows, detail['donorAttachRow'], content_id)
         origin_row = gun_rows.get(str(weapon['detail']['donorGunDataRow']))
-        if origin_row is None or value(origin_row, 'gun_type') != gun_type:
-            _fail(f'{content_id}: stock attachment donor does not match the weapon donor')
+        if origin_row is None:
+            _fail(f'{content_id}: parent weapon has no stock donor row')
+        gun_type = value(origin_row, 'gun_type')
+        donor, slot_enum = choose_attachment_donor(data_rows, gun_type, detail, content_id)
 
         attach_row = data_max + slot
         if attach_row > 2**31 - 1 or str(attach_row) in data_rows or attach_row in used_rows:
@@ -189,7 +219,7 @@ def plan_attachment_data(registry: Mapping[str, Any], weapon_bindings: Mapping[s
             'slot': slot,
             'slotEnum': slot_enum,
             'gunType': gun_type,
-            'donor': str(detail['donorAttachRow']),
+            'donor': str(donor),
             'attachRow': attach_row,
             'displayName': detail['displayName'],
             'description': detail['description'],
@@ -268,6 +298,7 @@ def plan_attachment_data(registry: Mapping[str, Any], weapon_bindings: Mapping[s
             'slot': item['slot'],
             'slotEnum': item['slotEnum'],
             'member': item['member'],
+            'donorAttachRow': int(item['donor']),
             'attachRow': item['attachRow'],
             'groupRow': group_rows[(item['weaponId'], item['slotEnum'])][0],
         }
