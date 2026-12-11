@@ -13,7 +13,7 @@ DECLARATION_PAYLOAD = 'payload/declarations.json'
 OWNED_PAYLOAD = 'payload/owned.pak'
 
 
-def prepare_owned_assets(repak, packages, stock, destination):
+def prepare_owned_assets(repak, packages, stock, destination, *, official_members=()):
     """Return path to (verified Pak, digest, owner) mappings for the central emitter."""
     limits = ContainerLimits()
     inputs, owners = {}, {}
@@ -54,6 +54,6 @@ def prepare_owned_assets(repak, packages, stock, destination):
         owners[owner] = hashes
 
     if owners:
-        combine_owned_pak_members(owners, stock_members=repak.list(stock))
+        combine_owned_pak_members(owners, stock_members=set(repak.list(stock)).union(official_members))
     return {member: (inputs[owner], digest, owner)
             for owner, hashes in sorted(owners.items()) for member, digest in sorted(hashes.items())}

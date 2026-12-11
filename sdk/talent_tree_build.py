@@ -66,12 +66,15 @@ def _registry(packages, previous):
     return registry, inspections, daily
 
 
-def _read_asset(pak, member, foundation, output, label):
-    path = output / 'source' / label / member
+def _read_asset(pak, member, foundation, output, label, *, overlay=None):
+    root = output / 'source' / label
+    path = root / member
     path.parent.mkdir(parents=True, exist_ok=True)
     for suffix in ('.uasset', '.uexp'):
         target = path.with_suffix(suffix)
         name = str(Path(member).with_suffix(suffix)).replace('\\', '/')
+        if overlay is not None and overlay.extract(name, root):
+            continue
         data = (foundation / name).read_bytes() if foundation else cooked.repak('get', pak, name, binary=True)
         target.write_bytes(data)
     return cooked.gui_to_json(path, output / 'source' / label / (path.name + '.json'))

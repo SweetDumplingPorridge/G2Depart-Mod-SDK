@@ -20,6 +20,7 @@ GRAPH_HASHES = {
 }
 CONFIGURATION_NAMES = (36, 118, 183, 253, 318, 379, 450, 516, 587, 665)
 CONFIGURATION_PORTRAITS = (47, 129, 194, 264, 329, 391, 462, 528, 599, 676)
+CONFIGURATION_1054_HASH = 'a9500dc037e48ca0b6c98f6a32414d306faa076c431aac965b3b7f02d4b3b8c6'
 
 
 def _literal(kind, value):
@@ -74,10 +75,10 @@ def _append_switch(asset, fn, index, values, *, entry_calls=()):
     cases.extend(new_cases)
 
 
-def _require_pinned_graph(fn, digest):
+def _require_pinned_graph(fn, *digests):
     raw = json.dumps(fn['ScriptBytecode'], sort_keys=True, ensure_ascii=True,
                      separators=(',', ':')).encode()
-    if hashlib.sha256(raw).hexdigest() != digest:
+    if hashlib.sha256(raw).hexdigest() not in digests:
         raise ValueError(f'{fn["ObjectName"]}: unverified stock bytecode')
 
 
@@ -251,7 +252,7 @@ def extend_configuration_identity(configuration, labels, portrait_imports=None):
     if not labels:
         return configuration
     graph = function_export(configuration, 'ExecuteUbergraph_' + CONFIGURATION)
-    _require_pinned_graph(graph, GRAPH_HASHES[CONFIGURATION])
+    _require_pinned_graph(graph, GRAPH_HASHES[CONFIGURATION], CONFIGURATION_1054_HASH)
     calls = _graph_entry_calls(configuration, graph)
     if portrait_imports is not None:
         imports = configuration['Imports']

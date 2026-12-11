@@ -63,7 +63,7 @@ python -B -m sdk.author_cli doctor --game-root <游戏目录> --ue-root <UE目�
 
 目录和工具也可分别通过 `G2_GAME_ROOT`、`UE427_ROOT`、`REPAK_PATH` 与 `UASSETGUI_PATH` 配置。可选的 Blender 路径使用 `--blender` 或 `BLENDER_PATH`。
 
-检查结果为 JSON。默认核对 v1.0.54 官方补丁 Pak、原版主 Pak、UE4.27.2 和固定版本工具。`READY` 表示这些输入通过检查。1.0.54 构建与实机须另行验收。使用 `--game-version 1.0.52` 可检查未打补丁的历史基线。必需项失败时以退出码 2 返回所有失败项。
+检查结果为 JSON。默认核对 v1.0.54 官方补丁 Pak、原版主 Pak、UE4.27.2 和固定版本工具。`READY` 表示这些输入通过检查。1.0.54 混合构建命令见 [双包示例](../examples/mixed-1.0.54/README.md)。使用 `--game-version 1.0.52` 可检查未打补丁的历史基线。必需项失败时以退出码 2 返回所有失败项。
 
 ## 作者声明
 

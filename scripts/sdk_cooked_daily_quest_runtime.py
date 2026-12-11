@@ -12,6 +12,7 @@ from scripts import r71_ammo_shoot_bytecode as D
 
 FUNCTION = "QS_day_kill_enemy_quest"
 STOCK_BYTECODE_SHA256 = "974a2442eb9f57e73a59dd8cd5b8ae5fef48abbf53d602535ca6306be564c772"
+STOCK_1054_BYTECODE_SHA256 = "552000dcf3073dcd14bcf2897290d4185698610729f12dad94e49b76d13a428a"
 BLOCK_SIZE = 384
 
 
@@ -40,7 +41,7 @@ def extend_daily_quest_runtime(player, quest_ids):
     code = fn.get("ScriptBytecode", [])
     digest = hashlib.sha256(json.dumps(code, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     _require(fn.get("ScriptBytecodeSize") == 1297 and len(code) == 42
-             and digest == STOCK_BYTECODE_SHA256,
+             and digest in (STOCK_BYTECODE_SHA256, STOCK_1054_BYTECODE_SHA256),
              "daily kill function source drift or repeated extension")
     decoded = D.decode(result, fn)
     nodes = decoded["nodes"]

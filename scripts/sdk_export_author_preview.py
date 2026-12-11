@@ -36,6 +36,9 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'scripts/sdk_cooked_independent_talent_tooltip.py',
              'scripts/sdk_cooked_independent_talent_entry.py',
              'docs/SDK-Talent-Trees.md',
+             'examples/mixed-1.0.54/README.md',
+             'examples/mixed-1.0.54/alpha/g2mod.source.json',
+             'examples/mixed-1.0.54/beta/g2mod.source.json',
              'examples/talent-trees/progression/g2mod.source.json',
              'examples/talent-trees/progression/registrations.json',
              'examples/daily-quests/alpha/g2mod.source.json',
@@ -58,7 +61,7 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'scripts/r72_research_ui_attachbox.py',
              'docs/SDK-Equipment.md', 'examples/equipment/alpha/g2mod.source.json',
              'examples/equipment/beta/g2mod.source.json',
-             'sdk/mixed_build.py', 'sdk/mixed_owned_assets.py', 'sdk/runtime.py', 'docs/SDK-Runtime-v1.md',
+             'sdk/mixed_build.py', 'sdk/mixed_owned_assets.py', 'sdk/stock_overlay.py', 'sdk/runtime.py', 'docs/SDK-Runtime-v1.md',
              'scripts/sdk_cooked_runtime_components.py', 'scripts/sdk_cooked_runtime_events.py',
              'scripts/sdk_cooked_runtime_damage_events.py',
              'scripts/sdk_cooked_runtime_damage_projection.py',
@@ -107,8 +110,8 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'docs/SDK-Standard-Character.md')
 README, MANIFEST = 'README.md', 'MANIFEST.json'
 TASK_ID = 'SDK-M4-PORTABLE-AUTHOR-PREVIEW'
-TARGET = {'game': 'G2Depart', 'gameVersion': 'v1.0.54', 'buildCompatibility': 'migration-pending',
-          'verifiedBuildGameVersion': 'v1.0.52',
+TARGET = {'game': 'G2Depart', 'gameVersion': 'v1.0.54', 'buildCompatibility': 'verified-mixed',
+          'verifiedBuildGameVersion': 'v1.0.54', 'legacyBuildGameVersion': 'v1.0.52',
           'engine': 'UE 4.27.2', 'repak': '0.2.3', 'uassetgui': '1.1.0'}
 STAMP, NL = (1980, 1, 1, 0, 0, 0), chr(10)
 RESERVED = {'CON', 'PRN', 'AUX', 'NUL'} | {k + str(i) for k in ('COM', 'LPT') for i in range(1, 10)}
@@ -181,8 +184,9 @@ commands from this extracted directory.
 {listing}
 
 The project targets G2Depart v1.0.54 on UE 4.27.2. Doctor checks the main
-Pak and the official patch Pak. The current preview compiler requires a separate,
-unpatched v1.0.52 baseline while the v1.0.54 Cooked adapters are migrated.
+Pak and the official patch Pak. For build-mixed, also supply UE4.27.2 UnrealPak.
+Use examples/mixed-1.0.54 for a two-package example. The historical single-kind
+builders retain their unpatched v1.0.52 baseline.
 Supply repak 0.2.3 and
 UAssetGUI 1.1.0 separately. The Python commands use the standard library.
 The sample includes SDK-authored Blueprint source assets. No stock game assets,
@@ -212,7 +216,7 @@ From the unpacked root:
     python -B -m sdk.author_cli build <alpha.g2mod> <beta.g2mod> --stock-pak <stock.pak> --repak <repak.exe> --uassetgui <UAssetGUI.exe> --output <new-candidate-directory>
     python -B -m sdk.author_cli build-talents <progression.g2mod> <alpha.g2mod> <beta.g2mod> --stock-pak <stock.pak> --runtime-pak <v6-sdk-host.pak> --repak <repak.exe> --uassetgui <UAssetGUI.exe> --output <new-fusion-directory>
     python -B -m sdk.author_cli build-equipment <equipment-alpha.g2mod> <equipment-beta.g2mod> --stock-pak <stock.pak> --repak <repak.exe> --uassetgui <UAssetGUI.exe> --output <new-output-directory>
-    python -B -m sdk.author_cli build-mixed <first.g2mod> <second.g2mod> --stock-pak <stock.pak> --repak <repak.exe> --uassetgui <UAssetGUI.exe> --output <new-fusion-directory>
+    python -B -m sdk.author_cli build-mixed <first.g2mod> <second.g2mod> --stock-pak <stock.pak> --official-patch-pak <official-patch.pak> --unrealpak <UnrealPak.exe> --repak <repak.exe> --uassetgui <UAssetGUI.exe> --output <new-fusion-directory>
     python -B -m sdk.author_cli build-equipment-runtime <equipment-alpha.g2mod> <equipment-beta.g2mod> <inherited-host-packages...> --stock-pak <stock.pak> --host-receipt <sdk-host-receipt.json> --repak <repak.exe> --uassetgui <UAssetGUI.exe> --output <new-fusion-directory>
 
 MANIFEST.json records size and SHA-256 of every other member; identical

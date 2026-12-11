@@ -64,9 +64,22 @@ def _dispatch_specs(asset):
     if len(graphs) != 1:
         raise ValueError("expected the Player or AI weapon runtime")
     graph, = graphs
+    routes = UBERGRAPH[graph]
+    if graph == AI:
+        # The official 1.0.54 teammate graph moves just this comparison local.
+        # Require exactly one of the measured stock routes before checking its keys.
+        code = C.function_export(asset, graph)["ScriptBytecode"]
+        numbers = (14, 15)
+        candidates = {C.variable_name(node.get("VariableExpression")) for node in code
+                      if C.is_gun_dispatch_check(node, asset)}
+        matches = [number for number in numbers if f"{ORDINARY}_{number}" in candidates]
+        if len(matches) != 1:
+            raise ValueError(f"{graph}: ambiguous or missing teammate roll-reload dispatch")
+        _, first, last, excluded = routes["roll-reload"]
+        routes = {**routes, "roll-reload": (matches[0], first, last, excluded)}
     specs = {
         f"{ORDINARY}_{number}": tuple(key for key in range(first, last + 1) if key not in excluded)
-        for number, first, last, excluded in UBERGRAPH[graph].values()
+        for number, first, last, excluded in routes.values()
     }
     return {graph: specs, **{name: {ORDINARY: keys} for name, keys in WEAPON_FUNCTIONS.items()}}
 

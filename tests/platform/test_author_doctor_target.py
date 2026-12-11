@@ -1,8 +1,10 @@
 import hashlib
+import json
 
 import pytest
 
 from sdk import author_doctor as doctor
+from sdk.author_cli import main
 from sdk.mixed_build import build_mixed_candidate
 
 
@@ -46,3 +48,14 @@ def test_legacy_mixed_build_rejects_overlaid_stock_without_output(tmp_path):
         build_mixed_candidate([], stock_pak=stock, output=output,
                               repak_path=tmp_path / 'repak.exe', uassetgui_path=tmp_path / 'UAssetGUI.exe')
     assert not output.exists()
+
+
+@pytest.mark.parametrize(('arguments', 'target'), [
+    ([], '==1.0.54'),
+    (['--game-version', '1.0.52'], '>=1.0.52 <1.0.53'),
+])
+def test_init_writes_the_requested_baseline(tmp_path, arguments, target):
+    project = tmp_path / 'project'
+    assert main(['init', str(project), '--id', 'example.target', '--name', 'Example', *arguments]) == 0
+    manifest = json.loads((project / 'g2mod.source.json').read_bytes())
+    assert manifest['target']['gameVersion'] == target

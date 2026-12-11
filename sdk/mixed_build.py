@@ -76,12 +76,13 @@ def compile_quest_talent_assets(registry, sources, *, verified_icons=None):
 
 
 def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_path,
-                          previous_lock=None, save_infrastructure=False, stock_cache=None):
+                          previous_lock=None, save_infrastructure=False, stock_cache=None,
+                          official_patch_pak=None, unrealpak_path=None):
     """Build declarations and namespaced author assets into one runtime Pak."""
     from manager.g2mod_manager.content_packages import load_package_descriptors
     from manager.g2mod_manager.pak import Repak
     from scripts.sdk_emit_cooked_batch import emit_cooked_batch
-    from .author_doctor import OFFICIAL_PATCH_REL
+    from .author_doctor import OFFICIAL_PATCH_REL, TARGET_GAME_VERSION, VERIFIED_BUILD_GAME_VERSION
     from .content_registry import compile_registry
     from .daily_quest_build import (
         PAK_SHA, REPAK_SHA, UASSET_SHA, _fingerprint, _plain, _tools, cooked,
@@ -89,6 +90,8 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
     )
     from .equipment_build import validate_attachment_dependencies
     from .mixed_owned_assets import DECLARATION_PAYLOAD, OWNED_PAYLOAD, prepare_owned_assets
+    from .platform_sdk import Profile
+    from .stock_overlay import OfficialStockOverlay
     from .runtime import (
         WORLD_STATE_LOADED, bind_world_state, component_declarations, runtime_component_bindings, runtime_event_bindings,
         CHARACTER_ACTION_STATE, CHARACTER_DOT_CLEANSE, CHARACTER_LOCOMOTION_INPUT, CHARACTER_MOVEMENT_SPEED,
@@ -107,8 +110,13 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
     if not dest.is_absolute() or dest.exists() or not dest.parent.is_dir() or '..' in dest.parts:
         raise ValueError('output needs a fresh absolute path under an existing directory')
     official_patch = Path(stock_pak).with_name(OFFICIAL_PATCH_REL.name)
-    if official_patch.exists() or official_patch.is_symlink():
-        raise ValueError('official 1.0.54 overlay detected; build-mixed currently requires an unpatched 1.0.52 input')
+    if official_patch_pak is None and (official_patch.exists() or official_patch.is_symlink()):
+        official_patch_pak = official_patch
+    if official_patch_pak is not None and unrealpak_path is None:
+        raise ValueError('official 1.0.54 overlay detected; supply its UE4.27.2 UnrealPak with --unrealpak')
+    if unrealpak_path is not None and official_patch_pak is None:
+        raise ValueError('--unrealpak requires the official 1.0.54 patch Pak')
+    game_version = TARGET_GAME_VERSION if official_patch_pak is not None else VERIFIED_BUILD_GAME_VERSION
     paths = [Path(package).absolute() for package in packages]
     for path in paths:
         _plain(path)
@@ -124,7 +132,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                               for item in inspections):
         raise ValueError('mixed build requires SDK declarations or packaged owned assets')
     has_owned = any(item.payloads == (OWNED_PAYLOAD,) for item in inspections)
-    registry = compile_registry(descriptors, LIMITS, previous=previous)
+    registry = compile_registry(descriptors, LIMITS, profile=Profile(game_version=game_version), previous=previous)
     contents = registry['contents']
     if (not contents and not has_owned) or set(registry['resolution']['resolvedOrder']) != {
         item.descriptor.mod_id for item in inspections
@@ -141,6 +149,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
     stock = _fingerprint(stock_pak, PAK_SHA, 'stock Pak')
     repak = _fingerprint(repak_path, REPAK_SHA, 'repak')
     gui = _fingerprint(uassetgui_path, UASSET_SHA, 'UAssetGUI')
+    overlay = OfficialStockOverlay(official_patch_pak, unrealpak_path) if official_patch_pak is not None else None
+    toolchain = {'stockPak': PAK_SHA, 'repak': REPAK_SHA, 'uassetgui': UASSET_SHA}
+    if overlay is not None:
+        toolchain.update(officialPatchPak=overlay.sha256, unrealpak=overlay.tool_sha256)
     cache_root = None
     if stock_cache is not None:
         cache_root = Path(stock_cache).absolute()
@@ -156,16 +168,23 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
         paths_by_owner = {descriptor.mod_id: path for descriptor, path in zip(descriptors, paths)}
         owned = prepare_owned_assets(Repak(repak), (
             (paths_by_owner[item.descriptor.mod_id], item) for item in inspections
-        ), stock, dest / 'owned-inputs')
+        ), stock, dest / 'owned-inputs', **({'official_members': overlay.entries} if overlay else {}))
         stock_assets, effective, bindings = {}, {}, {}
 
         def read_stock(member):
+            source = overlay if overlay is not None and overlay.covers(member) else None
+
             def decode():
-                return _read_asset(stock, member, None, dest, 'stock')
+                if source is None:
+                    return _read_asset(stock, member, None, dest, 'stock')
+                return _read_asset(stock, member, None, dest, 'stock', overlay=source)
 
             if cache_root is None:
                 return decode()
-            return read_cached_stock_asset(cache_root, (PAK_SHA, REPAK_SHA, UASSET_SHA), member, decode)
+            identity = (PAK_SHA, REPAK_SHA, UASSET_SHA)
+            if source is not None:
+                identity += (source.sha256, source.tool_sha256)
+            return read_cached_stock_asset(cache_root, identity, member, decode)
 
         def read_sources(members):
             missing = sorted(set(members) - stock_assets.keys() - effective.keys())
@@ -523,7 +542,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
         'pak': pak, 'members': emitted['members'], 'registry': registry, 'bindings': bindings,
         'ownedAssets': {member: {'owner': owner, 'sha256': checksum}
                         for member, (_, checksum, owner) in owned.items()},
-        'toolchain': {'stockPak': PAK_SHA, 'repak': REPAK_SHA, 'uassetgui': UASSET_SHA},
+        'toolchain': toolchain,
         'l2CookedReadback': 'PASS', 'nativeBlueprintCompile': 'NOT RUN', 'l3': 'PASS', 'game': 'PENDING',
     }
     cooked.dump_json_compact(registry['contentLock'], lock_path)

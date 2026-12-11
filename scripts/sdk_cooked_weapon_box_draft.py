@@ -1,6 +1,7 @@
 """Keep the native weapon box draft alive across a research round trip."""
 
 from copy import deepcopy
+import re
 
 from scripts.r71_ammo_shoot_bytecode import render
 from scripts.sdk_cooked_blink_module import _assign, _export, _op, _var
@@ -14,6 +15,7 @@ PLAYER_GRAPH = 'ExecuteUbergraph_Player_BP_Child'
 PLAYER_PATH = 'G2_depart/Content/player_character_BP/01_aya/bp/Player_BP_Child.uasset'
 PENDING = 'G2SDKWeaponBoxDraftPending'
 RESUMING = 'G2SDKResumingWeaponBoxDraft'
+WIDGET_FACTORY = re.compile(r'(CallFunc_Create_ReturnValue(?:_\d+)?) := EX_ObjectConst\.Create\(')
 
 
 def _flag(asset, owner, donor, name):
@@ -55,14 +57,21 @@ def _player(player):
     add_names(player, [RESUMING])
     old = capture_graph(player, PLAYER_GRAPH)
     code = _export(player, PLAYER_GRAPH)['ScriptBytecode']
-    remove, create, opened, research = (
-        'UI_weapon_box.RemoveFromParent()', 'CallFunc_Create_ReturnValue_5 := EX_ObjectConst.Create(',
-        'UI_weapon_box.AddToViewport(1)', 'UI_attach_box.AddToViewport(1)',
-    )
+    remove, opened, research = ('UI_weapon_box.RemoveFromParent()', 'UI_weapon_box.AddToViewport(1)',
+                                'UI_attach_box.AddToViewport(1)')
     lines = [render(player, op) for op in code]
-    start, = [i for i, line in enumerate(lines) if line == remove and lines[i + 1].startswith(create)]
+    starts = []
+    for i, line in enumerate(lines[:-5]):
+        if line != remove:
+            continue
+        factory = WIDGET_FACTORY.match(lines[i + 1])
+        if factory is not None and lines[i + 4] == f'UI_weapon_box := {factory[1]}':
+            starts.append((i, factory[1]))
+    if len(starts) != 1:
+        raise ValueError('weapon box draft: expected one native widget factory')
+    (start, local), = starts
     index = start + 1
-    if (not lines[index + 2].startswith('SetBoolPropertyByName(CallFunc_Create_ReturnValue_5, "is_switch_creat?",')
+    if (not lines[index + 2].startswith(f'SetBoolPropertyByName({local}, "is_switch_creat?",')
             or lines[index + 4] != opened):
         raise ValueError('weapon box draft: native widget factory has changed')
     research_index, = [i for i, line in enumerate(lines) if line == research]

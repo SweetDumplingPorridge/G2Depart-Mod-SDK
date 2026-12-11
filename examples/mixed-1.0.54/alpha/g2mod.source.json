@@ -1,0 +1,54 @@
+{
+  "id": "clean.alpha",
+  "name": "Scout tests",
+  "version": "1.0.0",
+  "target": {
+    "engineVersion": "4.27",
+    "gameId": "g2depart",
+    "gameVersion": ">=1.0.54 <1.0.55",
+    "pakVersion": "V11"
+  },
+  "dependencies": [],
+  "sourceVersion": 1,
+  "registrations": [
+    {
+      "detail": {
+        "actionProfile": "aya",
+        "displayName": "Scout Delta"
+      },
+      "id": "clean.alpha:character/scout",
+      "kind": "character"
+    },
+    {
+      "detail": {
+        "displayCN": "Compact",
+        "displayEN": "Compact",
+        "donorGunDataRow": 1,
+        "donorGunSelectRow": 7,
+        "donorHandRow": 2,
+        "donorScaleRow": 2
+      },
+      "id": "clean.alpha:weapon/compact",
+      "kind": "weapon"
+    },
+    {
+      "detail": {
+        "description": "Defeat two hostile creatures",
+        "displayName": "First patrol",
+        "objective": {
+          "count": 2,
+          "type": "kill-hostiles"
+        },
+        "rewards": {
+          "ammo": 0,
+          "credits": 20,
+          "experience": 1,
+          "research": 0
+        },
+        "schemaVersion": 1
+      },
+      "id": "clean.alpha:daily-quest/first-patrol",
+      "kind": "daily-quest"
+    }
+  ]
+}

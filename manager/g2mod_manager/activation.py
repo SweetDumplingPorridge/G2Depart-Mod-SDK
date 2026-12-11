@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import os
@@ -13,7 +14,7 @@ import stat
 import subprocess
 from uuid import uuid4
 
-from sdk.author_doctor import OFFICIAL_PATCH_REL, PAK_SHA
+from sdk.author_doctor import OFFICIAL_PATCH_REL, OFFICIAL_PATCH_SHA, PAK_SHA, TARGET_GAME_VERSION
 from sdk.platform_sdk import SdkError
 
 from .managed_receipt import verify_profile_content_lock
@@ -25,11 +26,23 @@ ISOLATED_ROOT = Path(__file__).resolve().parents[2] / 'build/Verification/SDK-En
 BASE_MEMBER = 'G2_depart/Content/Paks/G2_depart-WindowsNoEditor.pak'
 BASE_SHA256 = PAK_SHA
 ACTIVE_PAK = 'G2SDK_Managed_P.pak'
+PATCHED_ACTIVE_PAK = 'G2SDK_Managed_1_P.pak'
 SCHEMA = 'g2.managed-activation.v1'
 JOURNAL_SCHEMA = 'g2.managed-activation-transaction.v1'
 MAX_RECEIPT = 8 << 20
 _SHA = re.compile(r'[0-9a-f]{64}')
 _UUID = re.compile(r'[0-9a-f]{32}')
+
+
+@dataclass(frozen=True)
+class _IsolatedBaseline:
+    base: Path
+    game_version: str
+    official_patch: Path | None = None
+
+    @property
+    def active(self):
+        return self.base.with_name(PATCHED_ACTIVE_PAK if self.official_patch else ACTIVE_PAK)
 
 
 def _reject(message, *, code='ACTIVATION_REFUSED', **details):
@@ -149,22 +162,34 @@ def _layout(isolated_root):
             or receipt.get('base') != {'path': str(base), 'sha256': BASE_SHA256}):
         _reject('isolation receipt does not identify this runtime, user directory, and stock Pak')
     official_patch = runtime / OFFICIAL_PATCH_REL
-    if official_patch.exists() or official_patch.is_symlink():
+    game_version = receipt.get('gameVersion', DEFAULT_GAME_VERSION)
+    if game_version == TARGET_GAME_VERSION:
+        expected_patch = {'path': str(official_patch), 'sha256': OFFICIAL_PATCH_SHA}
+        if receipt.get('officialPatch') != expected_patch or _sha(official_patch) != OFFICIAL_PATCH_SHA:
+            _reject('isolated official 1.0.54 patch identity does not match the staging receipt')
+        baseline = _IsolatedBaseline(base, game_version, official_patch)
+    elif game_version != DEFAULT_GAME_VERSION:
+        _reject('unsupported isolated baseline version')
+    elif official_patch.exists() or official_patch.is_symlink():
         _reject('official 1.0.54 overlay detected; this managed build supports the unpatched 1.0.52 baseline')
+    else:
+        baseline = _IsolatedBaseline(base, game_version)
     if _sha(base) != BASE_SHA256:
         _reject('isolated stock Pak SHA-256 mismatch')
-    return base, root / 'managed-activation'
+    return baseline, root / 'managed-activation'
 
 
-def _profile(packages, receipt_path):
+def _profile(packages, receipt_path, baseline):
     receipt = _read(receipt_path)
     scope = str(receipt.get('scope', '')).casefold().replace('_', ' ').replace('-', ' ')
     if (receipt.get('schema') != SCHEMA or receipt.get('deployable') is not True
             or 'data only' in scope or receipt.get('l3', 'PASS') != 'PASS'):
         _reject('build receipt is not an eligible managed runtime build', code='BUILD_NOT_DEPLOYABLE')
     profile = receipt.get('profile')
-    if not isinstance(profile, dict) or profile.get('gameVersion') != DEFAULT_GAME_VERSION:
+    if not isinstance(profile, dict) or profile.get('gameVersion') != baseline.game_version:
         _reject('build profile does not target this isolated runtime version')
+    if baseline.official_patch and receipt.get('officialPatchSha256') != OFFICIAL_PATCH_SHA:
+        _reject('build receipt does not identify the official 1.0.54 patch')
     packages = [_file(_path(p)) for p in packages]
     if not packages:
         _reject('at least one verified Mod package is required')
@@ -181,7 +206,8 @@ def _profile(packages, receipt_path):
     path = _path(raw if raw.is_absolute() else receipt_path.parent / raw)
     digest = pak.get('sha256')
     if (not path.is_relative_to(receipt_path.parent) or path.suffix.casefold() != '.pak'
-            or not isinstance(digest, str) or not _SHA.fullmatch(digest) or digest == BASE_SHA256):
+            or not isinstance(digest, str) or not _SHA.fullmatch(digest)
+            or digest in (BASE_SHA256, OFFICIAL_PATCH_SHA)):
         _reject('build Pak must be inside the receipt directory and have a valid digest')
     if _sha(path) != digest:
         _reject('build Pak SHA-256 mismatch', code='PAK_HASH_MISMATCH')
@@ -224,9 +250,9 @@ def _validate_record(record):
     return record
 
 
-def _verify_isolated_members(base):
-    allowed = {base, base.with_name(ACTIVE_PAK)}
-    for root, directories, files in os.walk(base.parent):
+def _verify_isolated_members(baseline):
+    allowed = {baseline.base, baseline.active, baseline.official_patch}
+    for root, directories, files in os.walk(baseline.base.parent):
         for name in (*directories, *files):
             path = Path(root) / name
             _plain(path)
@@ -234,9 +260,9 @@ def _verify_isolated_members(base):
                 _reject('unrelated Pak present in isolated runtime', code='UNRELATED_PAK', path=str(path))
 
 
-def _verify_inventory(base, expected):
-    _verify_isolated_members(base)
-    active = base.with_name(ACTIVE_PAK)
+def _verify_inventory(baseline, expected):
+    _verify_isolated_members(baseline)
+    active = baseline.active
     _plain(active)
     current = _sha(active) if active.exists() else None
     if current != (expected['sha256'] if expected else None):
@@ -275,16 +301,16 @@ def _recover(directory, active, pending_path):
     pending_path.rename(txn / 'recovered.json')
 
 
-def _transaction(base, directory, source, desired, *, confirm=None):
-    active = base.with_name(ACTIVE_PAK)
+def _transaction(baseline, directory, source, desired, *, confirm=None):
+    active = baseline.active
     pending = directory / 'pending.json'
     _plain(pending)
     _require_game_closed()
     if pending.exists():
-        _verify_isolated_members(base)
+        _verify_isolated_members(baseline)
         _recover(directory, active, pending)
     previous = _state(directory)
-    _verify_inventory(base, previous)
+    _verify_inventory(baseline, previous)
     if previous == desired:
         if confirm:
             confirm()
@@ -298,7 +324,7 @@ def _transaction(base, directory, source, desired, *, confirm=None):
     if desired:
         _copy_checked(source, txn / 'next.pak', desired['sha256'])
     _require_game_closed()
-    _verify_inventory(base, previous)
+    _verify_inventory(baseline, previous)
     if confirm:
         confirm()
     _write_state(pending, {'schema': JOURNAL_SCHEMA, 'transaction': txn_id, 'old': previous, 'new': desired})
@@ -307,7 +333,7 @@ def _transaction(base, directory, source, desired, *, confirm=None):
             (txn / 'next.pak').replace(active)
         else:
             active.rename(txn / 'retired.pak')
-        _verify_inventory(base, desired)
+        _verify_inventory(baseline, desired)
         _write_state(directory / 'active.json', {'schema': SCHEMA, 'active': desired})
         pending.rename(txn / 'committed.json')
     except (OSError, ValueError) as exc:
@@ -325,17 +351,17 @@ def activate_isolated(packages, receipt, isolated_root):
     """Recheck dependencies, then mount a single eligible Pak atomically."""
     packages = tuple(packages)
     receipt = _path(receipt)
-    source, desired = _profile(packages, receipt)
+    _require_game_closed()
+    baseline, directory = _layout(isolated_root)
+    source, desired = _profile(packages, receipt, baseline)
 
     def confirm():
-        if _profile(packages, receipt) != (source, desired):
+        if _profile(packages, receipt, baseline) != (source, desired):
             _reject('build receipt or package selection changed during activation', code='BUILD_PROFILE_MISMATCH')
 
-    _require_game_closed()
-    base, directory = _layout(isolated_root)
     with _locked(directory, create=True):
-        _transaction(base, directory, source, desired, confirm=confirm)
-    return {'status': 'ACTIVATED', 'pak': str(base.with_name(ACTIVE_PAK)), **desired}
+        _transaction(baseline, directory, source, desired, confirm=confirm)
+    return {'status': 'ACTIVATED', 'pak': str(baseline.active), **desired}
 
 
 def verify_isolated_activation(packages, receipt, isolated_root):
@@ -348,8 +374,8 @@ def verify_isolated_activation(packages, receipt, isolated_root):
 def verified_isolated_launch(packages, receipt, isolated_root):
     """Hold the activation lock until the caller has started the verified game."""
     packages, receipt = tuple(packages), _path(receipt)
-    source, desired = _profile(packages, receipt)
-    base, directory = _layout(isolated_root)
+    baseline, directory = _layout(isolated_root)
+    source, desired = _profile(packages, receipt, baseline)
     with _locked(directory, create=False):
         pending = directory / 'pending.json'
         _plain(pending)
@@ -357,11 +383,11 @@ def verified_isolated_launch(packages, receipt, isolated_root):
             _reject('activation has an unresolved transaction journal', code='ACTIVATION_RECOVERY_REQUIRED')
         if _state(directory) != desired:
             _reject('managed activation does not match the supplied profile', code='ACTIVE_PROFILE_MISMATCH')
-        _verify_inventory(base, desired)
-        if _profile(packages, receipt) != (source, desired):
+        _verify_inventory(baseline, desired)
+        if _profile(packages, receipt, baseline) != (source, desired):
             _reject('build receipt or package selection changed during verification',
                     code='BUILD_PROFILE_MISMATCH')
-        verification = {'status': 'VERIFIED', 'pak': str(base.with_name(ACTIVE_PAK)), **desired}
+        verification = {'status': 'VERIFIED', 'pak': str(baseline.active), **desired}
         if 'contentLock' in desired:
             verification['worldProfile'] = world_profile_snapshot(verification)
         yield verification
@@ -370,7 +396,7 @@ def verified_isolated_launch(packages, receipt, isolated_root):
 def rollback_isolated(isolated_root):
     """Unmount the managed profile while archiving its Pak."""
     _require_game_closed()
-    base, directory = _layout(isolated_root)
+    baseline, directory = _layout(isolated_root)
     with _locked(directory, create=True):
-        _transaction(base, directory, None, None)
-    return {'status': 'ROLLED_BACK', 'runtime': str(base.parent.parent.parent.parent)}
+        _transaction(baseline, directory, None, None)
+    return {'status': 'ROLLED_BACK', 'runtime': str(baseline.base.parent.parent.parent.parent)}

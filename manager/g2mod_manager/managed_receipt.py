@@ -1,6 +1,7 @@
 """Bind a verified isolated runtime build to its exact Mod profile."""
 from pathlib import Path
 
+from sdk.author_doctor import OFFICIAL_PATCH_SHA, PAK_SHA, TARGET_GAME_VERSION
 from sdk.content_lock import allocate
 
 from .content_packages import load_package_descriptors
@@ -61,6 +62,12 @@ def managed_build_receipt(build, packages):
         'profile': {'gameVersion': plan.game_version, 'fingerprint': plan.fingerprint,
                     'selected': selected, 'resolvedOrder': list(plan.order)},
     }
+    if plan.game_version == TARGET_GAME_VERSION:
+        toolchain = build.get('toolchain') or {}
+        if (schema != 'g2.mixed-runtime-build.v1' or toolchain.get('stockPak') != PAK_SHA
+                or toolchain.get('officialPatchPak') != OFFICIAL_PATCH_SHA):
+            raise ValueError('managed 1.0.54 build must identify both original Pak inputs')
+        receipt['officialPatchSha256'] = OFFICIAL_PATCH_SHA
     if schema == 'g2.mixed-runtime-build.v1' and 'contentLock' in build['registry']:
         receipt['contentLock'] = verify_profile_content_lock(build['registry']['contentLock'], plan, packages)
     if 'saveProfile' in build.get('bindings', {}):

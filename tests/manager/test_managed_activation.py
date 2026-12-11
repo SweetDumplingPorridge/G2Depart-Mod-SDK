@@ -88,6 +88,35 @@ def test_legacy_activation_rejects_official_overlay(vault):
     assert not (base.parent / activation.ACTIVE_PAK).exists()
 
 
+def test_managed_1054_uses_a_higher_priority_pak_and_verifies_patch(vault, monkeypatch):
+    isolated, _, receipt, recipe, source, base = vault
+    patch = base.with_name(activation.OFFICIAL_PATCH_REL.name)
+    patch.write_bytes(b'fixture official patch')
+    patch_sha = sha256(patch.read_bytes()).hexdigest()
+    monkeypatch.setattr(activation, 'OFFICIAL_PATCH_SHA', patch_sha)
+    layout_path = isolated / 'staging-receipt.json'
+    layout = json.loads(layout_path.read_bytes())
+    layout.update(gameVersion='1.0.54', officialPatch={'path': str(patch), 'sha256': patch_sha})
+    _record(layout_path, layout)
+    package = _package(receipt.parent, 'author.patched', game_version='>=1.0.54 <1.0.55')
+    plan = check_package_profile([package], game_version='1.0.54')
+    recipe.update(officialPatchSha256=patch_sha, profile={
+        'gameVersion': '1.0.54', 'fingerprint': plan.fingerprint,
+        'selected': [item.as_dict() for item in plan.selected], 'resolvedOrder': list(plan.order),
+    })
+    _record(receipt, recipe)
+    installed = activation.activate_isolated([package], receipt, isolated)
+    assert Path(installed['pak']) == base.with_name(activation.PATCHED_ACTIVE_PAK)
+    assert Path(installed['pak']).read_bytes() == source.read_bytes()
+    assert activation.verify_isolated_activation([package], receipt, isolated)['status'] == 'VERIFIED'
+    activation.rollback_isolated(isolated)
+    assert patch.read_bytes() == b'fixture official patch'
+    assert not Path(installed['pak']).exists()
+    patch.write_bytes(b'changed patch')
+    with pytest.raises(SdkError, match=r'official 1\.0\.54 patch identity'):
+        activation.activate_isolated([package], receipt, isolated)
+
+
 def test_verified_profile_activates_and_rolls_back_preserving_candidate(vault, capsys):
     isolated, packages, receipt, build, source, base = vault
     args = ['--receipt', str(receipt), '--isolated-root', str(isolated), *map(str, reversed(packages))]

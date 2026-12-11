@@ -9,7 +9,7 @@ from manager.g2mod_manager.cli import main
 from sdk.platform_sdk import ExclusiveGroupRule, resolve_profile
 
 
-def _package(directory, mod_id, version='1.0.0', dependencies=()):
+def _package(directory, mod_id, version='1.0.0', dependencies=(), *, game_version='>=1.0.52 <1.0.53'):
     path = directory / f'{mod_id}-{version}.g2mod'
     member = 'payload/sample.pak'
     payload = b'fixture data'
@@ -18,7 +18,7 @@ def _package(directory, mod_id, version='1.0.0', dependencies=()):
         'id': mod_id,
         'name': mod_id,
         'version': version,
-        'target': {'gameId': 'g2depart', 'gameVersion': '>=1.0.52 <1.0.53',
+        'target': {'gameId': 'g2depart', 'gameVersion': game_version,
                    'engineVersion': '4.27', 'pakVersion': 'V11'},
         'dependencies': list(dependencies),
         'files': [{'path': member, 'size': len(payload),

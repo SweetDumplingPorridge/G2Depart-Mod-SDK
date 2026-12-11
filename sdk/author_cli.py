@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .asset_namespace import asset_namespace
-from .author_doctor import main as author_doctor_main
+from .author_doctor import TARGET_GAME_VERSION, VERIFIED_BUILD_GAME_VERSION, main as author_doctor_main
 from .content_lock import ContentID
 from .platform_sdk import SdkError, load_descriptor
 from .runtime import EXTENSION as RUNTIME_EXTENSION, component_declarations, validate_world_state_detail
@@ -231,11 +231,14 @@ def new_root(path):
     return target
 
 
-def cmd_init(path, mod_id, name):
+def cmd_init(path, mod_id, name, game_version=TARGET_GAME_VERSION):
     if not isinstance(name, str) or not name.strip():
         raise Failure("invalid_name", "--name is required")
+    target = dict(DRAFT_TARGET)
+    if game_version == TARGET_GAME_VERSION:
+        target["gameVersion"] = f"=={TARGET_GAME_VERSION}"
     draft = {"sourceVersion": 1, "id": mod_id, "name": name, "version": "0.1.0",
-             "target": dict(DRAFT_TARGET), "registrations": []}
+             "target": target, "registrations": []}
     data = (dumps(draft) + "\n").encode("utf-8")
     descriptor, ids = validate_source(parse_source(data), data)
     target = new_root(path)
@@ -275,6 +278,8 @@ def build_parser():
     init_parser.add_argument("path")
     init_parser.add_argument("--id", required=True)
     init_parser.add_argument("--name", required=True)
+    init_parser.add_argument("--game-version", choices=(TARGET_GAME_VERSION, VERIFIED_BUILD_GAME_VERSION),
+                             default=TARGET_GAME_VERSION)
     validate_parser = subparsers.add_parser("validate")
     validate_parser.add_argument("path")
     package_parser = subparsers.add_parser("package", help="package author assets or SDK declarations")
@@ -308,6 +313,8 @@ def build_parser():
     for option in ("stock-pak", "repak", "uassetgui", "output"):
         mixed.add_argument("--" + option, required=True)
     mixed.add_argument("--previous-lock")
+    mixed.add_argument("--official-patch-pak", help="official G2Depart 1.0.54 overlay (also detected next to the stock Pak)")
+    mixed.add_argument("--unrealpak", help="UE4.27.2 UnrealPak executable for the official overlay")
     mixed.add_argument("--stock-cache", help="reuse verified stock-toolchain decodes in a separate directory")
     mixed.add_argument("--save-infrastructure", action="store_true",
                        help="include the managed save menu and per-world Mod Profile")
@@ -330,7 +337,7 @@ def main(argv=None):
     try:
         parsed = build_parser().parse_args(arguments)
         if parsed.command == "init":
-            return cmd_init(parsed.path, parsed.id, parsed.name)
+            return cmd_init(parsed.path, parsed.id, parsed.name, parsed.game_version)
         if parsed.command == "validate":
             return cmd_validate(parsed.path)
         if parsed.command == "package":
@@ -367,7 +374,8 @@ def main(argv=None):
                     parsed.packages, stock_pak=parsed.stock_pak, output=parsed.output,
                     repak_path=parsed.repak, uassetgui_path=parsed.uassetgui,
                     previous_lock=parsed.previous_lock, save_infrastructure=parsed.save_infrastructure,
-                    stock_cache=parsed.stock_cache)
+                    stock_cache=parsed.stock_cache, official_patch_pak=parsed.official_patch_pak,
+                    unrealpak_path=parsed.unrealpak)
             except SdkError:
                 raise
             except (ValueError, RuntimeError, subprocess.SubprocessError) as exc:

@@ -1,0 +1,59 @@
+{
+  "id": "clean.beta",
+  "name": "Field training",
+  "version": "1.0.0",
+  "target": {
+    "engineVersion": "4.27",
+    "gameId": "g2depart",
+    "gameVersion": ">=1.0.54 <1.0.55",
+    "pakVersion": "V11"
+  },
+  "dependencies": [
+    {
+      "id": "clean.alpha",
+      "kind": "required",
+      "version": ">=1.0.0 <2.0.0"
+    }
+  ],
+  "sourceVersion": 1,
+  "registrations": [
+    {
+      "detail": {
+        "description": "A replacement magazine",
+        "displayName": "Field magazine",
+        "donorAttachRow": 22,
+        "researchPoints": 3,
+        "weaponId": "clean.alpha:weapon/compact"
+      },
+      "id": "clean.beta:attachment/compact-mag",
+      "kind": "attachment"
+    },
+    {
+      "detail": {
+        "name": "Field training"
+      },
+      "id": "clean.beta:talent-tree/field",
+      "kind": "talent-tree"
+    },
+    {
+      "detail": {
+        "category": "clean.beta:talent-tree/field",
+        "cost": 1,
+        "description": "More health",
+        "floor": 1,
+        "gains": {
+          "s03_HP_max_gain%": 0.1
+        },
+        "maxLevel": 1,
+        "name": "Field endurance",
+        "requires": null,
+        "unlock": {
+          "quest": "clean.alpha:daily-quest/first-patrol",
+          "type": "quest-complete"
+        }
+      },
+      "id": "clean.beta:talent/endurance",
+      "kind": "talent"
+    }
+  ]
+}
