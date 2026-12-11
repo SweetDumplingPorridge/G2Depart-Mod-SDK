@@ -17,7 +17,7 @@ from sdk.talent_tree_build import LIMITS, _read_asset
 from sdk.weapon_data_adapter import plan_weapon_data
 from sdk.weapon_extension_sdk import ASSET_INDEX, OriginalAssets, merge_asset_operations
 from scripts.sdk_compile_equipment_batch import ACTOR_NAMES, ATTACHMENT_ASSETS
-from scripts.sdk_compile_weapon_batch import ALLOWED_ASSETS, LOADOUT_PATHS, PICKER_PATHS, ROUTE_FUNCTION
+from scripts.sdk_compile_weapon_batch import ALLOWED_ASSETS, LOADOUT_PATHS, PICKER_PATHS, ROUTE_FUNCTION, UI_ROOT
 from scripts.sdk_cooked_equipment_actor_sync import extend_actor_attachment_sync
 from scripts.sdk_cooked_equipment_attachment_routes import extend_equipment_attachment_routes
 from scripts.sdk_cooked_equipment_research import (
@@ -29,6 +29,7 @@ from scripts.sdk_cooked_equipment_weapon_runtime import (
 from scripts.sdk_cooked_graph_layout import audit_graph
 from scripts.sdk_cooked_index_routes import append_index_routes
 from scripts.sdk_cooked_weapon_box_draft import BOX_GRAPH, PLAYER_GRAPH, PLAYER_PATH, extend_weapon_box_draft
+from scripts.sdk_cooked_weapon_cards import extend_weapon_cards, verify_weapon_cards
 from scripts.sdk_cooked_weapon_picker import extend_picker
 from scripts.sdk_cooked_weapon_rig import extend_rig_routes
 from scripts.sdk_emit_cooked_batch import emit_cooked_batch
@@ -44,6 +45,10 @@ PARENT = 'G2_depart/Content/MP_System/Game/Blueprints/Player_char_main.uasset'
 SAVE = 'G2_depart/Content/player_character_BP/00_char_bp/save/GG_save_D.uasset'
 PREVIEW = 'G2_depart/Content/player_character_BP/01_aya/bp/Player_BP_child_Null.uasset'
 RESEARCH = 'G2_depart/Content/TD_Dynamic_Crosshair/UI_ECO_sys/attach_box/UI_attach_box_main.uasset'
+WEAPON_CARDS = (
+    f'{UI_ROOT}/weapon_box/UI_weapon_box_child_gun_slot.uasset',
+    f'{UI_ROOT}/weapon_select/UI_weapon_child_gun_slot.uasset',
+)
 # The v2 host was shipped with these example slots. Reserve them for old saves
 # even when none of the former example owners is in the current profile.
 LEGACY_EQUIPMENT_IDS = (
@@ -115,8 +120,8 @@ def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader
 
 def equipment_runtime_source_paths(*, include_research):
     """Return the exact source paths for one equipment runtime compilation."""
-    required = (*LOADOUT_PATHS, PARENT, SAVE, *ACTOR_NAMES, *PICKER_PATHS, PREVIEW)
-    return (*required, RESEARCH, RESEARCH_DONOR, HATCH_DONOR) if include_research else required
+    required = (*LOADOUT_PATHS, *WEAPON_CARDS, PARENT, SAVE, *ACTOR_NAMES, *PICKER_PATHS, PREVIEW)
+    return (*required, RESEARCH, RESEARCH_DONOR) if include_research else required
 
 
 def compile_equipment_runtime_assets(registry, data_assets, bindings, attachments, donors, sources):
@@ -136,6 +141,8 @@ def compile_equipment_runtime_assets(registry, data_assets, bindings, attachment
     select_table = assets[ASSET_INDEX['gun_select'].path]
     for path in PICKER_PATHS:
         assets[path] = extend_picker(sources[path], bindings, select_table)
+    for path in WEAPON_CARDS:
+        assets[path] = extend_weapon_cards(sources[path], bindings, donors, select_table, attachments)
     row_by_ordinal = {binding['ordinal']: binding['gunDataRow'] for binding in bindings.values()}
     loadout = [
         append_index_routes(sources[path], ROUTE_FUNCTION, row_by_ordinal,
@@ -181,6 +188,8 @@ def verify_equipment_runtime_asset(member, expected, actual, *, donors):
         raise ValueError(f'{member}: invalid native weapon box draft graph')
     if member == RESEARCH:
         verify_research_graphs(actual)
+    if member in WEAPON_CARDS:
+        verify_weapon_cards(actual)
     if member in ACTOR_NAMES:
         audit_weapon_runtime_routes(actual, donors)
     key = {ACTOR_NAMES[0]: 'player', ACTOR_NAMES[1]: 'ai', PREVIEW: 'preview'}.get(member)

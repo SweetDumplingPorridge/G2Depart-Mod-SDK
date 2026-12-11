@@ -7,3 +7,9 @@ G2Depart 1.0.54 由原版主 Pak 和官方 `G2_depart-WindowsNoEditor_0_P.pak` �
 `sdk.author_cli init` 默认生成 1.0.54 声明。`doctor` 校验本地安装和工具。完整的两包构建命令见 [混合示例](../examples/mixed-1.0.54/README.md)。构建回执保存两份原版输入及工具的指纹。
 
 托管激活检测隔离回执中的版本、主 Pak 和官方补丁，并使用补丁优先级更高的 `G2SDK_Managed_1_P.pak`。1.0.52 的旧候选仍可在匹配的未打补丁隔离环境复现。历史单类构建命令继续使用各自的原版基线。
+
+## 混合 Mod 验收
+
+1.0.54 隔离版实测确认，选择第三方注册武器会刷新配置卡的名称和图像。Compact 的 Field magazine 首次研发扣除 3 点，装配后写入存档。新增角色可与原版犬走椛同时入队，First patrol 可在原版委托板接取并从进行中的存档恢复。
+
+日常自动结算及天赋实际扣点沿用 SDK 0.2.11 的历史实测。First patrol 完成后发放 20 信用点，Field endurance 消耗 1 个技能点，重复点击和冷重启后余额仍为 6。

@@ -53,6 +53,7 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'scripts/sdk_cooked_equipment_actor_sync.py', 'scripts/sdk_cooked_equipment_attachment_routes.py',
              'scripts/sdk_cooked_weapon_box_draft.py',
              'scripts/sdk_cooked_equipment_research.py', 'scripts/sdk_cooked_equipment_weapon_runtime.py',
+             'scripts/sdk_cooked_weapon_cards.py',
              'scripts/r72_research_dropdown_catalog.py', 'scripts/r72_research_dropdown_widget.py',
              'scripts/r72_research_option_order.py', 'scripts/r72_research_purchase_widget.py',
              'scripts/r72_research_row_styles.py', 'sdk/resources/WBP_R72ResearchRow.uasset.json',
