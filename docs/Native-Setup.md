@@ -53,3 +53,25 @@ python -m sdk.native_setup @setup --build-modules --apply
 ## 主武器选择菜单
 
 在 1.0.54 中，原版主武器选择列表有 6 行，包含“不携带”。混合构建会同时处理武器箱和出发前的选择页。新增条目超过原版容量时，菜单保持原高度，鼠标移入列表后可用滚轮上下浏览。作者不需要声明控件或修改原版 UI。仅使用底层批处理函数时，通过 `scroll_donor` 传入原版 `UI_quest_day_main` 的解码结果。
+
+## 编辑器保持连接时运行 Cook
+
+如果打包日志出现 EADDRINUSE，检查是否有第二个编辑器实例占用了桥接管道。仅在当前编辑器已连接、Cook 子进程重复加载桥接模块时使用以下步骤。先保存工程，确认没有其他打包或插件更新任务。使用安装插件时同一份独立桥接源码，恢复前保持源码不变。
+
+在 SDK 根目录执行，替换示例路径。省略 --apply 可预览。
+
+```powershell
+$project = 'D:\Projects\Example\Example.uproject'
+$bridge = 'D:\Tools\bridge'
+python -m sdk.cook_guard prepare --project $project --bridge-root $bridge --apply
+```
+
+准备成功后，通过已连接的 puerts_project_package_start 先预览再提交。使用 puerts_job_status 等待终态，并通过 puerts_job_result 和打包日志核对结果。准备期间项目插件描述符哈希会临时变化，MCPBridgeEditorPanel 和 MCPBridgePuerTS 不随命令行 Cook 加载。不要在此期间重新安装插件。
+
+任务结束后，无论成功、失败或取消，都要执行恢复。连接中断时先确认打包进程已退出。
+
+```powershell
+python -m sdk.cook_guard restore --project $project --bridge-root $bridge --apply
+```
+
+恢复会逐字节核对原始描述符。遇到本地修改或版本不符时工具拒绝覆盖，请先核对源码版本与项目差异。最后用 puerts_diagnostic 核实工程路径。
