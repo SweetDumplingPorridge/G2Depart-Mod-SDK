@@ -14,13 +14,15 @@ git clone https://github.com/RBG-WebDesign/UE4-MCP-Bridge.git $bridge
 git -C $bridge checkout --detach 52325fb1ff1372928c79ce804b70c5cd973e35a1
 $source = 'D:\Dev\puerts'
 git clone --depth 1 --branch Unreal_v1.0.9 https://github.com/Tencent/puerts.git $source
-$node16 = 'D:\Dev\nodejs_16'
+$node16 = 'D:\Dev\puerts_nodejs.tgz'
+if (Test-Path -LiteralPath $node16) { throw '请使用空闲下载路径，已有缓存可跳过下载' }
+curl.exe -fL --retry 3 https://github.com/Tencent/puerts/releases/download/Unreal_v1.0.9/puerts_nodejs.tgz -o $node16
 $stage = @('--bridge-root', $bridge, '--puerts', "$source\unreal\Puerts", '--node16', $node16)
 python -m sdk.stage_puerts @stage
 python -m sdk.stage_puerts @stage --apply
 ```
 
-先从 [PuerTS 发行资源](https://github.com/Tencent/puerts/releases/tag/Unreal_v1.0.9) 或已有可信依赖缓存准备 [桥接项目指定的 Node 16 依赖](https://github.com/RBG-WebDesign/UE4-MCP-Bridge/blob/52325fb1ff1372928c79ce804b70c5cd973e35a1/docs/PUERTS.md)。传入包含头文件和 Win64 库的 nodejs_16 目录，目录内相对路径须匹配 Plugins/Puerts.lock.json 中 ThirdParty/nodejs_16/ 下的条目。每步成功后再执行下一步。准备工具仅选取锁内文件，切换 UseNodejs 并按哈希匹配换行。校验失败时核对报错文件和版本，勿重写锁。已有完整且通过锁校验的 Plugins/Puerts 可跳过准备步骤。
+每步成功后再执行下一步。准备工具核对 [PuerTS 发行包](https://github.com/Tencent/puerts/releases/tag/Unreal_v1.0.9) 的 SHA-256，仅读取[桥接项目要求的 Node 16 依赖](https://github.com/RBG-WebDesign/UE4-MCP-Bridge/blob/52325fb1ff1372928c79ce804b70c5cd973e35a1/docs/PUERTS.md)。也可将 --node16 指向包含头文件和 Win64 库的 nodejs_16 本地缓存目录。准备工具仅选取 Plugins/Puerts.lock.json 中的文件，切换 UseNodejs 并按哈希匹配换行。校验失败时核对报错文件和版本，勿重写锁。已有完整且通过锁校验的 Plugins/Puerts 可跳过准备步骤。
 
 ```powershell
 $setup = @('--ue-root', 'D:\Epic\UE_4.27', '--bridge-root', $bridge, '--project', (Resolve-Path '.\ModSDK\G2ModSDK\G2ModSDK.uproject').Path)
@@ -39,6 +41,8 @@ python -m sdk.native_setup @setup --build-modules --apply
 ## 自有角色与装备检查
 
 - 身体的每个变体都要检查骨架、蒙皮权重、材质槽和衣物覆盖。先在编辑器单独播放动作，再叠加头发、服饰、装备逐件排查。若单独播放已穿模，修正姿势、权重或几何。若仅游戏中出现，核对实际绑定类、原版残留组件以及挂点变换。
+- 若相隔很远的多个部位同时变成肤色，先核对这些面是否共享同一个材质槽。玩家自有身体会在切换时清除原版身体材质覆盖。模型仍需自行制作和绑定材质，FBX 内的颜色不会自动生成发行版材质。
+- 在实际装备切换时检查日志中的 `wrong Skeleton`。AnimBP 与身体使用同一个骨架仍不足以保证外部 Montage 兼容。需要为目标骨架制作或重定向动作，并检查游戏调用端实际使用的资源。
 - 在活动网格或其 Skeleton 上确认名为 `Weapon` 的挂点或骨骼，使用预览物检查手部相对位置。骨架名称表出现该名称仍须核实父骨和变换。检查导入单位和轴向。为模型指定自己的材质并确认 Cook 后引用，避免引擎网格占位材质。
 - `idleAnimation` 仅播放单段预览。完整动作使用 `animationClass` 指向同骨架 AnimBP 生成类，二者选一。检查移动、腾空、落地、姿态优先级、事件触发与复位、打断和重复触发。
 - `portrait` 指向已 Cook 的自有 Texture2D。逐一检查选择页、配置页和战斗 HUD，切回原版角色验证回退。

@@ -9,6 +9,27 @@ from sdk.visual_audit import audit_visuals, inspect_mesh
 from sdk.weapon_presentation import weapon_presentation_requests, _location
 
 
+def test_archive_accepts_only_pinned_files_and_never_extracts(tmp_path, monkeypatch):
+    import io
+    import tarfile
+    from sdk import puerts_archive
+
+    archive = tmp_path / 'release.tgz'
+    with tarfile.open(archive, 'w:gz') as tar:
+        for name in ('Puerts/ThirdParty/nodejs_16/Lib/Win64/libnode.lib', 'Puerts/../outside'):
+            member = tarfile.TarInfo(name)
+            member.size = 3
+            tar.addfile(member, io.BytesIO(b'lib'))
+    wanted = {'ThirdParty/nodejs_16/lib/Win64/libnode.lib': sha256(b'lib').hexdigest()}
+    with pytest.raises(ValueError, match='SHA-256'):
+        puerts_archive.read_bundle(archive, wanted)
+    monkeypatch.setattr(puerts_archive, 'ARCHIVE_SHA256', sha256(archive.read_bytes()).hexdigest())
+    assert puerts_archive.read_bundle(archive, wanted) == {'ThirdParty/nodejs_16/lib/Win64/libnode.lib': b'lib'}
+    assert not (tmp_path / 'outside').exists()
+    with pytest.raises(ValueError, match='missing'):
+        puerts_archive.read_bundle(archive, {'other': ''})
+
+
 def test_only_author_owned_appearances_warn():
     registry = {'contents': {
         'a': {'kind': 'character', 'detail': {'idleAnimation': 'clip', 'meshVariants': [{'body': 'mesh'}]}},
@@ -95,3 +116,35 @@ def test_hud_two_owned_characters_share_donor_and_keep_stock_default(monkeypatch
     cls['SerializationBeforeSerializationDependencies'].clear()
     with pytest.raises(ValueError, match='dependency'):
         hud.verify_hud_portraits(asset, routes)
+
+
+def test_skin_override_is_cleared_only_for_owned_body_after_animation(monkeypatch):
+    from scripts import sdk_owned_body_material as m
+    from scripts import sdk_character_action_audit as audit
+
+    def var(name):
+        return {'$type': m.PREFIX+'EX_LocalVariable, UAssetAPI', 'Variable': {'New': {'Path': [name]}}}
+
+    out = {'$type': m.PREFIX+'EX_LetObj, UAssetAPI', 'VariableExpression': var('body_material'),
+           'AssignmentExpression': var('body_material_LOCO')}
+    template = {'ObjectExpression': var('Mesh'), 'ContextExpression': {
+        'VirtualFunctionName': 'SetMaterial', 'Parameters': [var('body_material_index'), var('value')]}}
+    animation = {'ContextExpression': {'VirtualFunctionName': 'PlayAnimation'}}
+    code = [{}, {'row': 'stock'}, {}, {'row': 'custom'}, animation, {}]
+    asset = {m.MATERIAL: {'ScriptBytecode': [var('character_type'), out]},
+             'ExecuteUbergraph_Player_BP_Child': {'ScriptBytecode': [template]},
+             m.FUNCTION: {'ScriptBytecode': code}}
+    monkeypatch.setattr(m.C, 'function_export', lambda a, name: a[name])
+    monkeypatch.setattr(m, 'capture_graph', lambda *args: None)
+    monkeypatch.setattr(m, 'relocate_graph', lambda *args: None)
+    monkeypatch.setattr(m, '_body_swap', lambda a, prev, node: node.get('row'))
+    monkeypatch.setattr(m, 'rewrite_vm_function', lambda a, name, mutate: mutate(a[name]))
+    monkeypatch.setattr(audit, 'audit_player_asset', lambda *args: {'exact': True})
+    m.protect_body_material(asset, {7: ['custom']})
+    m.verify_body_material(asset, {7: ['custom']})
+    assert len(code) == 7 and code[4] is animation and m._is_body_set(code[5])
+    assert template['ContextExpression']['Parameters'][1] == var('value')
+    assert out['AssignmentExpression']['DefaultTerm'] == var('body_material_LOCO')
+    code[5] = template
+    with pytest.raises(ValueError, match='missing body'):
+        m.verify_body_material(asset, {7: ['custom']})

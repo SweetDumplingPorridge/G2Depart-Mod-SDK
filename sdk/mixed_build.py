@@ -546,6 +546,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                 sources[PLAYER], sources[DYNAMIC_SAVE], registry)
 
         def verify(member, expected, actual):
+            bodies = bindings.get('character', {}).get('ownedBodyMaterials', {}).get(member)
+            if bodies:
+                from scripts.sdk_owned_body_material import verify_body_material
+                verify_body_material(actual, bodies)
             routes = bindings.get('character', {}).get('hudPortraits', {}).get(member)
             if routes:
                 from scripts.sdk_cooked_hud_portrait import verify_hud_portraits

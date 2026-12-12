@@ -7,8 +7,9 @@ from pathlib import Path
 LOCK = 'a02980320a00fd6593c8d349584357a767ad48cf316682293a632cc43398b98e'
 
 
-def pinned_bytes(source, relative, digest):
-    data = source.read_bytes()
+def pinned_bytes(source, relative, digest, data=None):
+    if data is None:
+        data = source.read_bytes()
     if relative == 'Source/JsEnv/JsEnv.Build.cs':
         data = data.replace(b'private bool UseNodejs = false;', b'private bool UseNodejs = true;')
     lf = data.replace(b'\r\n', b'\n')
@@ -28,12 +29,16 @@ def stage(bridge, puerts, node16, apply=False):
         raise ValueError(f'require an unused plugin destination at {dest}')
     files = json.loads(lock)['files']
     prefix = 'ThirdParty/nodejs_16/'
+    bundle = {}
+    if node16.is_file():
+        from .puerts_archive import read_bundle
+        bundle = read_bundle(node16, {k: v for k, v in files.items() if k.startswith(prefix)})
     for write in ([False, True] if apply else [False]):
         if write:
             dest.mkdir()
         for relative, digest in files.items():
             source = node16 / relative[len(prefix):] if relative.startswith(prefix) else puerts / relative
-            data = pinned_bytes(source, relative, digest)
+            data = pinned_bytes(source, relative, digest, bundle.get(relative))
             if write:
                 target = dest / relative
                 target.parent.mkdir(parents=True, exist_ok=True)

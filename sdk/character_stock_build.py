@@ -285,6 +285,13 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
                   if cid in animations for row in binding['meshRows']}
         for key in ('player', 'companion'):
             bind_animation_classes(assets[_member(ROLE_SOURCES[key])], by_row)
+    bodies = {binding['ordinal']: binding['meshRows'] for cid, binding in result['bindings'].items()
+              if 'meshVariants' in registry['contents'][cid]['detail']}
+    if bodies:
+        from scripts.sdk_owned_body_material import protect_body_material
+        player = _member(ROLE_SOURCES['player'])
+        protect_body_material(assets[player], bodies)
+        evidence['ownedBodyMaterials'] = {player: bodies}
     if requested:
         evidence['presentation'] = {cid: {
             'meshVariants': normalized['contents'][cid]['detail']['meshVariants'],
