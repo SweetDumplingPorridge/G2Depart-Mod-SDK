@@ -18,3 +18,12 @@ def test_appearance_collects_static_asset_and_normalizes_mount_contract():
     declaration['mounts']['unknown'] = [0, 0, 0]
     with pytest.raises(ValueError, match='mount'):
         weapon_presentation_requests(registration(declaration))
+
+
+def test_custom_mesh_clears_native_template_visibility_flags():
+    from sdk.weapon_presentation import _show_mesh
+
+    component = {'Data': [{'Name': 'bVisible', 'Value': False},
+                          {'Name': 'bHiddenInGame', 'Value': True}]}
+    _show_mesh(component)
+    assert [prop['Value'] for prop in component['Data']] == [True, False]

@@ -127,6 +127,13 @@ def _hide_template_body(actor, component):
     add_names(actor, ('bVisible', 'BoolProperty'))
 
 
+def _show_mesh(component):
+    for name, enabled in (('bVisible', True), ('bHiddenInGame', False)):
+        prop = _property(component, name)
+        if prop is not None:
+            prop['Value'] = enabled
+
+
 def _class_path(row):
     [prop] = [p for p in row['Value'] if p['Name'].startswith('weapon_class_path_')]
     [soft] = prop['Value']
@@ -165,6 +172,7 @@ def compile_weapon_presentations(registry, bindings, table, verified, read_stock
         kind = appearance.get('meshType', 'StaticMesh')
         ref = object_import(actor, mesh, kind)
         _property(component, kind)['Value'] = ref
+        _show_mesh(component)
         deps = component['CreateBeforeSerializationDependencies']
         if ref not in deps:
             deps.append(ref)
@@ -194,7 +202,11 @@ def verify_weapon_presentation(asset, evidence):
     components = {e['ObjectName']: e for e in asset['Exports']}
     if evidence['actorClass'].rsplit('.', 1)[-1] not in components:
         raise ValueError('generated weapon actor class absent on readback')
-    prop = _property(components[evidence['meshComponent']], evidence['meshType'])
+    component = components[evidence['meshComponent']]
+    prop = _property(component, evidence['meshType'])
+    if (any(_property(component, flag) is not None and _property(component, flag)['Value'] != expected
+            for flag, expected in (('bVisible', True), ('bHiddenInGame', False)))):
+        raise ValueError('generated weapon mesh is hidden on readback')
     imports = asset['Imports']
     if prop is None or not -len(imports) <= prop['Value'] < 0:
         raise ValueError('generated weapon mesh reference absent on readback')
