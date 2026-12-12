@@ -72,9 +72,13 @@ def _suffix(enum_name: Any, label: str) -> int:
 def _detail(content_id: str, record: Mapping[str, Any], verified_meshes) -> dict[str, Any]:
     detail = record.get('detail')
     if (not isinstance(detail, Mapping)
-            or set(detail) - {'displayMesh', 'slot', 'donorAttachRow'} != DETAIL_FIELDS
+            or set(detail) - {'displayMesh', 'equippedMesh', 'equippedMeshComponent', 'slot', 'donorAttachRow'} != DETAIL_FIELDS
             or not {'slot', 'donorAttachRow'} & detail.keys()):
         _fail(f'{content_id}: attachment requires slot or donorAttachRow and {sorted(DETAIL_FIELDS)}')
+    if 'equippedMeshComponent' in detail:
+        component = detail['equippedMeshComponent']
+        if ('equippedMesh' not in detail or not isinstance(component, str) or not component.isidentifier()):
+            _fail(f'{content_id}: equippedMeshComponent must name a component for equippedMesh')
     if 'displayMesh' in detail and (verified_meshes is None or
                                   content_id not in verified_meshes or
                                   detail['displayMesh'] != verified_meshes[content_id]):
@@ -148,7 +152,7 @@ def _text_override(content_id: str, field: str, text: str) -> dict[str, str]:
 
 
 def plan_attachment_data(registry: Mapping[str, Any], weapon_bindings: Mapping[str, Any],
-                         provider: Any, *, verified_meshes=None) -> dict[str, Any]:
+                         provider: Any, *, verified_meshes=None, verified_equipped=None) -> dict[str, Any]:
     if not isinstance(registry, Mapping) or not isinstance(weapon_bindings, Mapping):
         _fail('registry and weapon_bindings must be objects')
     if registry.get('schema') != REGISTRY_SCHEMA:
@@ -185,6 +189,9 @@ def plan_attachment_data(registry: Mapping[str, Any], weapon_bindings: Mapping[s
         owner = _text(provenance.get('modId'), f'{content_id}: provenance.modId')
         ContentID.parse(content_id, owner=owner)
         detail = _detail(content_id, record, verified_meshes)
+        if ('equippedMesh' in record['detail']
+                and record['detail']['equippedMesh'] not in (verified_equipped or {}).get(content_id, ())):
+            _fail(f'{content_id}: equippedMesh requires a verified owned asset through build-mixed')
         slot = _positive(record.get('slot'), f'{content_id}: slot')
 
         weapon_id = detail['weaponId']

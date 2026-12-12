@@ -243,6 +243,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
 
         donors, weapon_presentation = {}, {}
         if 'weapon' in kinds:
+            from .attachment_presentation import compile_equipped_attachments, equipped_mesh_requests
             from .attachment_display import (
                 DISPLAY_TABLE, compile_display_table, display_mesh_assets, verify_display_mesh,
             )
@@ -269,19 +270,30 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                 weapon_presentation_requests(registry), owned,
                 lambda pak, member, owner: _read_asset(pak, member, None, dest, 'weapon-presentation-' + owner),
             )
+            verified_equipped = verify_owned_objects(
+                equipped_mesh_requests(registry), owned,
+                lambda pak, member, owner: _read_asset(pak, member, None, dest, 'equipped-attachment-' + owner),
+            )
             data, weapons, attachments, donors = _equipment_data(
                 registry, stock, dest, verified_meshes=display_meshes, stock_reader=read_stock,
                 verified_appearance=verified_appearance,
+                verified_equipped=verified_equipped,
             )
             generated, presentation = compile_weapon_presentations(
                 registry, weapons, data[ASSET_INDEX['gun_data'].path], verified_appearance, read_stock,
             )
-            weapon_presentation = {item['member']: item for item in presentation.values()}
+            equipped, equipped_evidence = compile_equipped_attachments(
+                registry, attachments, data[ASSET_INDEX['attach_data'].path], verified_equipped, read_stock,
+            )
+            weapon_presentation = {item['member']: item for item in (*presentation.values(), *equipped_evidence.values())}
             sources = read_sources(equipment_runtime_source_paths(include_research=bool(attachments)))
             assets, evidence = compile_equipment_runtime_assets(registry, data, weapons, attachments, donors, sources)
             if presentation:
                 evidence['presentation'] = presentation
                 assets.update(generated)
+            if equipped_evidence:
+                evidence['equippedAttachments'] = equipped_evidence
+                assets.update(equipped)
             if display_meshes:
                 assets[DISPLAY_TABLE] = compile_display_table(read_sources([DISPLAY_TABLE])[DISPLAY_TABLE],
                                                              registry, attachments, display_meshes)

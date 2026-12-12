@@ -2,6 +2,15 @@ import copy
 
 import pytest
 
+
+def test_equipped_laser_can_override_an_inherited_mesh():
+    from sdk.attachment_presentation import select_mesh
+
+    component = {'ObjectName': 'SM_LaserSight_GEN_VARIABLE', 'ClassIndex': -1, 'Data': []}
+    actor = {'Imports': [{'ClassName': 'Class', 'ObjectName': 'StaticMeshComponent'}],
+             'Exports': [component]}
+    assert select_mesh(actor, 'laser', None, 'test:attachment/laser') is component
+
 from sdk.asset_namespace import asset_namespace
 
 

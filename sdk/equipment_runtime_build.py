@@ -99,7 +99,7 @@ def _host_registry(packages, host, previous=None):
 
 
 def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader=None,
-                    verified_appearance=None):
+                    verified_appearance=None, verified_equipped=None):
     stock_json = dest / 'stock-json'
     stock_json.mkdir()
     for key in (*ALLOWED_ASSETS, *sorted(ATTACHMENT_ASSETS)):
@@ -109,7 +109,8 @@ def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader
     provider = OriginalAssets(stock_json)
     weapons = plan_weapon_data(registry, provider, verified_appearance=verified_appearance)
     bindings = weapons['bindings']
-    attachment = plan_attachment_data(registry, bindings, provider, verified_meshes=verified_meshes)
+    attachment = plan_attachment_data(registry, bindings, provider, verified_meshes=verified_meshes,
+                                      verified_equipped=verified_equipped)
     assets = {asset.path: asset.json for asset in merge_asset_operations(
         provider, [*weapons['operations'], *attachment['operations']],
         allowed_assets=set(ALLOWED_ASSETS) | ATTACHMENT_ASSETS,

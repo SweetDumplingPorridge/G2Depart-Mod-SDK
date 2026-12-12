@@ -64,6 +64,8 @@ python -B -m sdk.author_cli build-mixed $alpha $beta --stock-pak '<原版 Pak �
 
 1.0.54 的突击步枪样板行依次为 `donorGunDataRow: 5`、`donorGunSelectRow: 4`、`donorHandRow: 1`、`donorScaleRow: 1`。该样板提供激光、握把、枪托、弹匣、瞄具和枪口配件。轻型手枪样板依次是 `1/7/2/2`。要使用自有网格，需通过 `package --pak` 和 `build-mixed` 交付。
 
+配件在装枪后使用的网格通过可选的 `equippedMesh` 声明。值是本 Mod 包内自有的 StaticMesh 对象路径，可以同时用于 `displayMesh`。SDK 为该配件生成独立的样板 Actor 并改写配件行的装配类引用。样板中有多个静态网格组件且 SDK 无法唯一选择时，填写 `equippedMeshComponent`，使用组件名并省略 `_GEN_VARIABLE`。装配 Actor 保留样板的组件变换、动画和其他逻辑。构建回执的 `bindings.equipment.equippedAttachments` 记录实际类和网格。
+
 例如，`"baseStats": {"damage": 320, "shotIntervalSeconds": 0.12, "reloadSeconds": 3.8, "emptyReloadSeconds": 4.5}` 会为这把新枪覆盖四个原版字段。空仓换弹按弹匣剩余 0 发时的原版路径读取，配件与角色修正继续经过原有计算。实际射击间隔、换弹可结束的时刻与实扣伤害要在同一靶位和条件下测量。
 
 ## 当前构建范围
