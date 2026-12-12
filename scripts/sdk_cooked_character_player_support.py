@@ -12,9 +12,9 @@ def _switch(index,terms,default):
                            CaseIndexValueTerm=_op('EX_ByteConst',Value=k),CaseTerm=deepcopy(v),NextOffset=0)
                       for k,v in sorted(terms.items())])
 
-def _profile(index,profiles):
-    return _switch(index,{**{i:_op('EX_ByteConst',Value=i) for i in range(6)},
-                          **{i:_op('EX_ByteConst',Value=d) for i,d in profiles.items()}},index)
+def _profile(index, profiles):
+    from scripts.sdk_cooked_character_actions import _profile_operand
+    return _profile_operand(index, profiles)
 
 def _route_function(asset,name,profiles):
     fn=_export(asset,name)

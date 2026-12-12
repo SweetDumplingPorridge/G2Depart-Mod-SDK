@@ -118,11 +118,16 @@ def _sites(asset, graph):
 def _profile_operand(original, profiles):
     def op(kind, **fields):
         return {'$type': 'UAssetAPI.Kismet.Bytecode.Expressions.' + kind + ', UAssetAPI', **fields}
+    # UE serializes the no-companion selection as the trailing enum MAX.
+    # EX_SwitchValue warns on a miss even when DefaultTerm preserves the byte.
+    mapping = {**{i: i for i in range(6)}, **profiles}
+    sentinel = max(mapping) + 1
+    mapping[sentinel] = sentinel
     return op('EX_SwitchValue', IndexTerm=deepcopy(original), EndGotoOffset=0,
               Cases=[{'$type': 'UAssetAPI.Kismet.Bytecode.Expressions.FKismetSwitchCase, UAssetAPI',
                       'CaseIndexValueTerm': op('EX_ByteConst', Value=ordinal), 'NextOffset': 0,
                       'CaseTerm': op('EX_ByteConst', Value=donor)}
-                     for ordinal, donor in sorted({**{i: i for i in range(6)}, **profiles}.items())],
+                     for ordinal, donor in sorted(mapping.items())],
               DefaultTerm=deepcopy(original))
 
 
