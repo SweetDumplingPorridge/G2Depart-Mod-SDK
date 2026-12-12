@@ -127,12 +127,21 @@ def _profiles(registry):
             continue
         detail = record.get('detail')
         if (not isinstance(detail, Mapping)
-                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation'} != {'actionProfile', 'displayName'}
+                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation', 'hudName', 'firstPersonAnchor'} != {'actionProfile', 'displayName'}
                 or not isinstance(detail['displayName'], str) or not detail['displayName'].strip()
                 or not isinstance(detail['actionProfile'], str) or detail['actionProfile'] not in DONORS):
             raise ValueError(
                 f'{content_id}: stock character requires displayName and actionProfile aya or momiji'
             )
+        if 'firstPersonAnchor' in detail:
+            from scripts.sdk_cooked_view_bones import validate_bone_name
+            validate_bone_name(detail['firstPersonAnchor'])
+            if not detail.get('meshVariants'):
+                raise ValueError('firstPersonAnchor requires owned meshVariants')
+        if 'hudName' in detail:
+            label = detail['hudName']
+            if not isinstance(label, str) or not 1 <= len(label.strip()) <= 12 or not label.isprintable():
+                raise ValueError('hudName must be 1..12 printable characters')
         profiles[content_id] = detail['actionProfile']
     return profiles
 
@@ -212,6 +221,8 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
                 group[key] = deepcopy(group[key])
     for content_id, profile in profiles.items():
         record = normalized['contents'][content_id]
+        record['detail'].pop('hudName', None)
+        record['detail'].pop('firstPersonAnchor', None)
         portrait = record['detail'].pop('portrait', None)
         animation = record['detail'].pop('animationClass', None)
         if animation is not None:
@@ -275,8 +286,10 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
     evidence = {'bindings': result['bindings'], 'donors': profiles}
     from scripts.sdk_cooked_hud_name import bind_hud_names
     hud = _member(UI + 'UI_main_screen/W_UI_main_right')
-    labels = {str(result['bindings'][cid]['ordinal']): registry['contents'][cid]['detail']['displayName']
-              for cid in profiles}
+    labels = {}
+    for cid in profiles:
+        detail = registry['contents'][cid]['detail']
+        labels[str(result['bindings'][cid]['ordinal'])] = detail.get('hudName', detail['displayName']).strip()
     bind_hud_names(assets[hud], labels)
     evidence['hudNames'] = {hud: labels}
     if custom_portraits:
@@ -297,6 +310,15 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
         player = _member(ROLE_SOURCES['player'])
         protect_body_material(assets[player], bodies)
         evidence['ownedBodyMaterials'] = {player: bodies}
+    anchors = {cid: registry['contents'][cid]['detail'].get('firstPersonAnchor') for cid in profiles}
+    if any(anchors.values()):
+        from scripts.sdk_cooked_view_bones import bind_view
+        player = _member(ROLE_SOURCES['player'])
+        rows = {row: anchors[cid] for cid, binding in result['bindings'].items() if anchors[cid]
+                for row in binding['meshRows']}
+        enabled = {str(binding['ordinal']): bool(anchors[cid]) for cid, binding in result['bindings'].items()}
+        bind_view(assets[player], rows, enabled)
+        evidence['firstPersonViews'] = {player: {'routes': rows, 'profiles': enabled}}
     if requested:
         evidence['presentation'] = {cid: {
             'meshVariants': normalized['contents'][cid]['detail']['meshVariants'],

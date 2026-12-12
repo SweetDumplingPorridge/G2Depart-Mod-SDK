@@ -40,7 +40,7 @@ def verify_public_export(asset, path, kind):
     raise ValueError(f'{path}: expected a public Cooked {kind}')
 
 
-def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_warnings=None):
+def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_warnings=None, anchors=None):
     verified, decoded = defaultdict(set), {}
     samples = []
     for cid, field, path, kind, header, owner in owned_object_requests(requests):
@@ -50,7 +50,7 @@ def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_war
         if header not in decoded:
             decoded[header] = decode(owned[header][0], header, owner)
         export = verify_public_export(decoded[header], path, kind)
-        if visual_warnings is not None:
+        if visual_warnings is not None or (anchors and cid in anchors):
             from .visual_audit import inspect_mesh
 
             def skeleton_asset(reference):
@@ -66,7 +66,15 @@ def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_war
                 verify_public_export(decoded[member], reference, 'Skeleton')
                 return decoded[member]
 
-            visual_warnings.extend(inspect_mesh(cid, field, path, kind, decoded[header], export, skeleton_asset))
+            if anchors and cid in anchors and field.endswith('.body'):
+                from .rigcheck import _sample_skeleton
+                reference = _sample_skeleton(path, kind, decoded[header], export)
+                skeleton = skeleton_asset(reference) if reference else None
+                names = [name for asset in (decoded[header], skeleton or {}) for name in asset.get('NameMap', [])]
+                if not any(name.casefold() == anchors[cid].casefold() for name in names):
+                    raise ValueError(f'{cid}: {field} cannot resolve firstPersonAnchor {anchors[cid]}')
+            if visual_warnings is not None:
+                visual_warnings.extend(inspect_mesh(cid, field, path, kind, decoded[header], export, skeleton_asset))
         if rig_report is not None:
             samples.append((cid, field, path, kind, decoded[header], export))
         verified[cid].add(path)

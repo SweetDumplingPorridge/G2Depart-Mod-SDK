@@ -205,6 +205,8 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                 character_presentation_requests(registry), owned,
                 lambda pak, member, owner: _read_asset(pak, member, None, dest, 'role-presentation-' + owner),
                 rig_report=rigs, visual_warnings=visual_warnings,
+                anchors={cid: item['detail']['firstPersonAnchor'] for cid, item in registry['contents'].items()
+                         if item['kind'] == 'character' and 'firstPersonAnchor' in item['detail']},
             )
             assets, bindings['character'] = compile_stock_character_assets(
                 registry, read_sources(CHARACTER_SOURCES), verified_assets=verified,
@@ -546,6 +548,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                 sources[PLAYER], sources[DYNAMIC_SAVE], registry)
 
         def verify(member, expected, actual):
+            view = bindings.get('character', {}).get('firstPersonViews', {}).get(member)
+            if view:
+                from scripts.sdk_cooked_view_bones import verify_view
+                verify_view(actual, **view)
             bodies = bindings.get('character', {}).get('ownedBodyMaterials', {}).get(member)
             if bodies:
                 from scripts.sdk_owned_body_material import verify_body_material

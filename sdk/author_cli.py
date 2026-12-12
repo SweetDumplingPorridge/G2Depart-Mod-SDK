@@ -274,6 +274,10 @@ def build_parser():
     parser = Parser(prog="sdk.author_cli")
     subparsers = parser.add_subparsers(dest="command")
     subparsers.add_parser("doctor", help="check the game, engine, and authoring tools")
+    bounds = subparsers.add_parser("check-import", help="compare a skeletal mesh import with its expected height")
+    bounds.add_argument("path", type=Path)
+    bounds.add_argument("--height-cm", type=float, required=True)
+    bounds.add_argument("--tolerance", type=float, default=0.15)
     animation = subparsers.add_parser("check-animation", help="inspect a native AnimBlueprint JSON request offline")
     animation.add_argument("path", type=Path)
     animation.add_argument("--readback", nargs=2, type=Path, metavar=("ANIM", "GRAPH"),
@@ -336,11 +340,31 @@ def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] == "doctor":
         return author_doctor_main(arguments[1:])
-    commands = ("init", "validate", "check-animation", "package", "build", "build-talents",
+    commands = ("init", "validate", "check-import", "check-animation", "package", "build", "build-talents",
                 "build-equipment", "build-equipment-runtime", "build-mixed")
     command = arguments[0] if arguments and arguments[0] in commands else "unknown"
     try:
         parsed = build_parser().parse_args(arguments)
+        if parsed.command == "check-import":
+            from .import_bounds import inspect_import_bounds
+            record = parse_source(read_bytes(parsed.path))
+            try:
+                if isinstance(record, dict) and isinstance(record.get("content"), list):
+                    blocks = record["content"]
+                    if (record.get("isError") or len(blocks) != 1 or not isinstance(blocks[0], dict)
+                            or blocks[0].get("type") != "text" or not isinstance(blocks[0].get("text"), str)):
+                        raise ValueError("expected a single successful import response")
+                    record = parse_source(blocks[0]["text"].encode("utf8"))
+                if isinstance(record, dict) and "success" in record:
+                    if record["success"] is not True:
+                        raise ValueError("import failed")
+                    record = record.get("data")
+                result = inspect_import_bounds(record, parsed.height_cm, parsed.tolerance)
+            except ValueError as exc:
+                return fail(command, "invalid_import", str(exc))
+            matched = result["status"] == "MATCH"
+            emit(command, matched, **result)
+            return 0 if matched else 2
         if parsed.command == "check-animation":
             request = parse_source(read_bytes(parsed.path))
             from .animcheck import check_animation

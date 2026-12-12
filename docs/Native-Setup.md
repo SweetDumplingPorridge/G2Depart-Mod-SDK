@@ -81,4 +81,14 @@ python -m sdk.cook_guard restore --project $project --bridge-root $bridge --appl
 1. 用 `puerts_read_property` 读取骨骼网格的 `Materials`，逐槽核对 `materialSlotName` 和 `materialInterface`。后者为 `None` 表示该槽没有默认材质。独立创建材质后，还要在 Skeletal Mesh Editor 的 Materials 面板按槽名分配并保存，确认材质支持 Skeletal Mesh。静态网格另查 Static Materials。保存后重开资产复查，并核对 Cooked 引用及打包成员。
 2. 若 `puerts_set_property` 返回 `Writable property is not approved.`，该次写入未获批准。使用编辑器原生面板完成分配。不要将计划、创建资产或导入 FBX 成功视为已分配材质。
 3. 预览低姿态动作时固定地面高度，逐帧检查蒙皮顶点最低点和根骨轨迹。分开记录根骨旋转产生的下沉、胶囊高度变化与组件偏移，避免全局抬高网格影响站立。检查进入和退出过渡，尤其是非循环片段的尾帧。
-4. 战斗 HUD 从 `displayName` 读取自有角色名称，主名称控件显示完整字段，副名称控件留空。肖像单独通过 `portrait` 声明。长名称需要在目标分辨率检查裁切。
+4. 战斗 HUD 优先读取可选短名 `hudName`，未设置时使用 `displayName`。主名称控件显示所选字段，副名称控件留空。肖像单独通过 `portrait` 声明。长名称需要在目标分辨率检查裁切。
+
+### 骨骼网格导入尺寸
+
+先用项目的工具列表确认是否有 `puerts_asset_import`。只有 `puerts_texture_import` 时无法用它导入 FBX。下列离线命令接受骨骼网格导入返回的 data、完整响应或单个文本块的 MCP Inspector JSON。
+
+```powershell
+python -m sdk.author_cli check-import mesh-result.json --height-cm 175 --tolerance 0.15
+```
+
+将高度替换为模型在绑定姿势下预期的包围盒高度，包含头饰等突出部位。默认允许相对偏差 15%。检查依据是 `mesh_bounds.size[2]`，单位厘米。匹配返回 0，尺寸异常或输入不合法返回 2。`scaleRatio` 是预期高度与读回高度之比。若相差约 100 倍，先检查场景单位和导出缩放，在源文件副本中对网格、骨架与全部动作采用相同转换。重新导入到新路径，核对身高、根骨位移、时长和实际骨架引用。预检不会修改资产，也不能证明画面正确。
