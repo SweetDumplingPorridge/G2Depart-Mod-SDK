@@ -120,7 +120,9 @@ def _hide_template_body(actor, component):
     prop = _property(grip, 'bVisible')
     if prop is None:
         prop = {'$type': 'UAssetAPI.PropertyTypes.Objects.BoolPropertyData, UAssetAPI',
-                'Name': 'bVisible', 'Value': False, 'ArrayIndex': 0, 'PropertyGuid': None}
+                'Name': 'bVisible', 'Value': False, 'ArrayIndex': 0, 'PropertyGuid': None,
+                'IsZero': False, 'PropertyTagFlags': 'None', 'PropertyTypeName': None,
+                'PropertyTagExtensions': 'NoExtension'}
         grip['Data'].append(prop)
     else:
         prop['Value'] = False
