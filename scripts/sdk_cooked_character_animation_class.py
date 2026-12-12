@@ -8,7 +8,8 @@ from scripts.sdk_cooked_imports import add_names, object_import
 
 
 FUNCTION = 'A0_update_character_mesh'
-CALL = 'SetAnimInstanceClass'
+# UE 4.27 exposes SetAnimClass to reflection. SetAnimInstanceClass is C++ only.
+CALL = 'SetAnimClass'
 PLAY = 'PlayAnimation'
 
 

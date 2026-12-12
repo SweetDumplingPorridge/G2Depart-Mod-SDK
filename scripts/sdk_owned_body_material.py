@@ -1,7 +1,7 @@
 """Keep retail skin overrides off author-owned character body sections."""
 from copy import deepcopy
 
-from scripts.sdk_cooked_character_animation_class import FUNCTION, _body_swap
+from scripts.sdk_cooked_character_animation_class import CALL, FUNCTION, PLAY, _body_swap
 from scripts.sdk_cooked_graph_layout import C, capture_graph, relocate_graph
 from scripts.sdk_exact_vm_rewrite import rewrite_vm_function
 
@@ -50,7 +50,7 @@ def protect_body_material(asset, by_ordinal):
         clear['ContextExpression']['Parameters'][1] = _null()
         # Preserve the animation binding adjacent to the mesh swap.
         following = code[index+1].get('ContextExpression', {}).get('VirtualFunctionName')
-        code.insert(index + (2 if following in ('SetAnimInstanceClass', 'PlayAnimation') else 1), clear)
+        code.insert(index + (2 if following in (CALL, PLAY) else 1), clear)
     relocate_graph(asset, FUNCTION, old)
 
 
