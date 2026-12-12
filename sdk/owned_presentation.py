@@ -40,7 +40,7 @@ def verify_public_export(asset, path, kind):
     raise ValueError(f'{path}: expected a public Cooked {kind}')
 
 
-def verify_owned_objects(requests, owned, decode, *, rig_report=None):
+def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_warnings=None):
     verified, decoded = defaultdict(set), {}
     samples = []
     for cid, field, path, kind, header, owner in owned_object_requests(requests):
@@ -50,6 +50,23 @@ def verify_owned_objects(requests, owned, decode, *, rig_report=None):
         if header not in decoded:
             decoded[header] = decode(owned[header][0], header, owner)
         export = verify_public_export(decoded[header], path, kind)
+        if visual_warnings is not None:
+            from .visual_audit import inspect_mesh
+
+            def skeleton_asset(reference):
+                package = reference.rsplit('.', 1)[0]
+                if not package.startswith('/Game/'):
+                    return None
+                member = 'G2_depart/Content/' + package[6:] + '.uasset'
+                if any(m not in owned or owned[m][2] != owner
+                       for m in (member, member[:-7] + '.uexp')):
+                    return None
+                if member not in decoded:
+                    decoded[member] = decode(owned[member][0], member, owner)
+                verify_public_export(decoded[member], reference, 'Skeleton')
+                return decoded[member]
+
+            visual_warnings.extend(inspect_mesh(cid, field, path, kind, decoded[header], export, skeleton_asset))
         if rig_report is not None:
             samples.append((cid, field, path, kind, decoded[header], export))
         verified[cid].add(path)

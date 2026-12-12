@@ -25,6 +25,10 @@ MOUNTS = {
     'tripod': ('actor_Tripod', 'actor_tripod'),
 }
 MESH_TYPES = ('StaticMesh', 'SkeletalMesh')
+TRANSFORMS = {
+    'meshScale': ('RelativeScale3D', 'XYZ', [1, 1, 1]),
+    'meshRotation': ('RelativeRotation', ('Pitch', 'Yaw', 'Roll'), [0, 0, 0]),
+}
 CLASS_PATH = re.compile(r'/Game/WeaponFactory/(?:[A-Za-z0-9_]+/)+([A-Za-z0-9_]+)\.\1_C')
 
 
@@ -43,9 +47,13 @@ def weapon_presentation_requests(registry):
             continue
         appearance = detail['appearance']
         if (not isinstance(appearance, dict) or 'mesh' not in appearance
-                or appearance.keys() - {'mesh', 'meshType', 'meshComponent', 'meshLocation', 'mounts'}):
+                or appearance.keys() - {'mesh', 'meshType', 'meshComponent', 'meshLocation', 'mounts', *TRANSFORMS}):
             raise ValueError(f'{cid}: invalid weapon appearance')
         kind = appearance.get('meshType', 'StaticMesh')
+        for field in TRANSFORMS.keys() & appearance.keys():
+            _vector(appearance[field], field, cid)
+            if kind != 'StaticMesh' or (field == 'meshScale' and min(appearance[field]) <= 0):
+                raise ValueError(f'{cid}: {field} requires a static mesh and positive scale')
         if kind not in MESH_TYPES:
             raise ValueError(f'{cid}: meshType must be StaticMesh or SkeletalMesh')
         if 'meshComponent' in appearance and (not isinstance(appearance['meshComponent'], str)
@@ -76,16 +84,16 @@ def _property(export, name):
     return next((p for p in export.get('Data', ()) if p['Name'] == name), None)
 
 
-def _location(actor, component, coordinates, cid):
-    prop = _property(component, 'RelativeLocation')
+def _location(actor, component, coordinates, cid, name='RelativeLocation', axes='XYZ'):
+    prop = _property(component, name)
     if prop is None:
-        donor = next((p for node in actor['Exports'] if (p := _property(node, 'RelativeLocation'))), None)
+        donor = next((p for node in actor['Exports'] if (p := _property(node, name))), None)
         if donor is None:
-            raise ValueError(f'{cid}: no native relative location property template')
+            raise ValueError(f'{cid}: no native {name} property template')
         prop = deepcopy(donor)
         component['Data'].append(prop)
     target = prop['Value'][0]['Value']
-    target.update(zip('XYZ', (float(axis) if axis else '+0' for axis in coordinates), strict=True))
+    target.update(zip(axes, (float(axis) if axis else '+0' for axis in coordinates), strict=True))
 
 
 def _component(actor, names, cid, label):
@@ -182,9 +190,14 @@ def compile_weapon_presentations(registry, bindings, table, verified, read_stock
         preload = cls['SerializationBeforeSerializationDependencies']
         if ref not in preload:
             preload.append(ref)
+        transform = {}
         if kind == 'StaticMesh':
             _hide_template_body(actor, component)
+            for field, (prop, axes, default) in TRANSFORMS.items():
+                transform[field] = list(appearance.get(field, default))
+                _location(actor, component, transform[field], cid, prop, axes)
         if 'meshLocation' in appearance:
+            transform['meshLocation'] = appearance['meshLocation']
             _location(actor, component, appearance['meshLocation'], cid)
         mount_components = {}
         for key, coordinates in appearance.get('mounts', {}).items():
@@ -196,7 +209,7 @@ def compile_weapon_presentations(registry, bindings, table, verified, read_stock
         add_names(table, (class_path,))
         generated[member] = actor
         evidence[cid] = {'member': member, 'actorClass': class_path, 'mesh': mesh, 'meshType': kind,
-                         'meshComponent': component['ObjectName'], 'mounts': mount_components}
+                         'meshComponent': component['ObjectName'], 'mounts': mount_components, **transform}
     return generated, evidence
 
 
@@ -205,6 +218,13 @@ def verify_weapon_presentation(asset, evidence):
     if evidence['actorClass'].rsplit('.', 1)[-1] not in components:
         raise ValueError('generated weapon actor class absent on readback')
     component = components[evidence['meshComponent']]
+    for field, (name, axes, _) in {**TRANSFORMS, 'meshLocation': ('RelativeLocation', 'XYZ', None)}.items():
+        if field in evidence:
+            prop = _property(component, name)
+            if not prop or any(not math.isclose(float(prop['Value'][0]['Value'][axis]), wanted,
+                                               rel_tol=1e-6, abs_tol=1e-6)
+                               for axis, wanted in zip(axes, evidence[field], strict=True)):
+                raise ValueError(f'{field} changed on readback')
     prop = _property(component, evidence['meshType'])
     if (any(_property(component, flag) is not None and _property(component, flag)['Value'] != expected
             for flag, expected in (('bVisible', True), ('bHiddenInGame', False)))):

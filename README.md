@@ -6,6 +6,8 @@ G2Depart 的第三方 Mod 开发工具包。提供内容注册、依赖与冲突
 
 ## 快速开始
 
+制作原生蓝图或自有外观时，请先看[本机编译、MCP 安装与外观检查](docs/Native-Setup.md)。
+
 在克隆目录用 Python 3.13 运行以下命令。离线声明校验和打包仅使用 Python 标准库。
 
 ```powershell

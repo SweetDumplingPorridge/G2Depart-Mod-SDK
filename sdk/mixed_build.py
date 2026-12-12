@@ -169,6 +169,8 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
         owned = prepare_owned_assets(Repak(repak), (
             (paths_by_owner[item.descriptor.mod_id], item) for item in inspections
         ), stock, dest / 'owned-inputs', **({'official_members': overlay.entries} if overlay else {}))
+        from .visual_audit import audit_visuals
+        visual_warnings = audit_visuals(registry)
         stock_assets, effective, bindings = {}, {}, {}
 
         def read_stock(member):
@@ -202,7 +204,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             verified = verify_owned_objects(
                 character_presentation_requests(registry), owned,
                 lambda pak, member, owner: _read_asset(pak, member, None, dest, 'role-presentation-' + owner),
-                rig_report=rigs,
+                rig_report=rigs, visual_warnings=visual_warnings,
             )
             assets, bindings['character'] = compile_stock_character_assets(
                 registry, read_sources(CHARACTER_SOURCES), verified_assets=verified,
@@ -274,10 +276,12 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             verified_appearance = verify_owned_objects(
                 weapon_presentation_requests(registry), owned,
                 lambda pak, member, owner: _read_asset(pak, member, None, dest, 'weapon-presentation-' + owner),
+                visual_warnings=visual_warnings,
             )
             verified_equipped = verify_owned_objects(
                 equipped_mesh_requests(registry), owned,
                 lambda pak, member, owner: _read_asset(pak, member, None, dest, 'equipped-attachment-' + owner),
+                visual_warnings=visual_warnings,
             )
             data, weapons, attachments, donors = _equipment_data(
                 registry, stock, dest, verified_meshes=display_meshes, stock_reader=read_stock,
@@ -542,6 +546,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                 sources[PLAYER], sources[DYNAMIC_SAVE], registry)
 
         def verify(member, expected, actual):
+            routes = bindings.get('character', {}).get('hudPortraits', {}).get(member)
+            if routes:
+                from scripts.sdk_cooked_hud_portrait import verify_hud_portraits
+                verify_hud_portraits(actual, routes)
             verify_talent(member, expected, actual)
             if member in weapon_presentation:
                 verify_weapon_presentation(actual, weapon_presentation[member])
@@ -582,6 +590,7 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
     receipt_path, lock_path = dest / 'receipt.json', dest / 'content-lock.json'
     report = {
         'schema': 'g2.mixed-runtime-build.v1', 'deployable': True, 'scope': 'ISOLATED_MIXED_DECLARATIONS',
+        'visualWarnings': visual_warnings,
         'pak': pak, 'members': emitted['members'], 'registry': registry, 'bindings': bindings,
         'ownedAssets': {member: {'owner': owner, 'sha256': checksum}
                         for member, (_, checksum, owner) in owned.items()},

@@ -36,6 +36,7 @@ __pycache__/
 *.tgz
 *.uexp
 *.ubulk
+g2sdk.mcp.json
 *.umap
 *.uasset
 !/examples/runtime-author/Content/G2SDK/m_mnwgkylofzrgk5db/BP_G2SDK_FireProbe.uasset

@@ -1,0 +1,47 @@
+# 在本机编译 UE4.27.2 工程
+
+离线注册、打包和检查声明不需要启动编辑器。编译项目模块需要本机引擎和 C++ 工具链。使用 MCP 操作蓝图还需要项目内插件和客户端连接。SDK 不分发引擎、编译器或第三方二进制。
+
+## 首次安装
+
+在 Windows x64 上准备 Python 3.13、Git、Node.js 与 npm、PowerShell、UE4.27.2、Visual Studio 2019 C++ Build Tools v142 和 Windows 10 SDK。已验证的主机 Node.js 为 24。插件内部使用的 Node 16 库需单独准备。
+
+关闭目标工程的编辑器。保留工程副本或版本控制快照，包括 .uproject、Config 和 Plugins。仅使用可信的桥接源码和依赖，安装会运行 npm、PowerShell 和本机编译代码。以下 PowerShell 示例从 SDK 根目录执行，路径按实际修改。
+
+```powershell
+$bridge = 'D:\Dev\UE4-MCP-Bridge'
+git clone https://github.com/RBG-WebDesign/UE4-MCP-Bridge.git $bridge
+git -C $bridge checkout --detach 52325fb1ff1372928c79ce804b70c5cd973e35a1
+$source = 'D:\Dev\puerts'
+git clone --depth 1 --branch Unreal_v1.0.9 https://github.com/Tencent/puerts.git $source
+$node16 = 'D:\Dev\nodejs_16'
+$stage = @('--bridge-root', $bridge, '--puerts', "$source\unreal\Puerts", '--node16', $node16)
+python -m sdk.stage_puerts @stage
+python -m sdk.stage_puerts @stage --apply
+```
+
+先从 [PuerTS 发行资源](https://github.com/Tencent/puerts/releases/tag/Unreal_v1.0.9) 或已有可信依赖缓存准备 [桥接项目指定的 Node 16 依赖](https://github.com/RBG-WebDesign/UE4-MCP-Bridge/blob/52325fb1ff1372928c79ce804b70c5cd973e35a1/docs/PUERTS.md)。传入包含头文件和 Win64 库的 nodejs_16 目录，目录内相对路径须匹配 Plugins/Puerts.lock.json 中 ThirdParty/nodejs_16/ 下的条目。每步成功后再执行下一步。准备工具仅选取锁内文件，切换 UseNodejs 并按哈希匹配换行。校验失败时核对报错文件和版本，勿重写锁。已有完整且通过锁校验的 Plugins/Puerts 可跳过准备步骤。
+
+```powershell
+$setup = @('--ue-root', 'D:\Epic\UE_4.27', '--bridge-root', $bridge, '--project', (Resolve-Path '.\ModSDK\G2ModSDK\G2ModSDK.uproject').Path)
+python -m sdk.native_setup @setup --build-modules
+python -m sdk.native_setup @setup --build-modules --apply
+```
+
+第一条 Python 命令预览计划。第二条严格校验插件依赖，按需运行 npm ci、构建 MCP 服务、安装项目插件、生成项目旁的 g2sdk.mcp.json，再调用 UBT 编译 Win64 Development Editor。保留桥接目录，配置会引用它。安装拒绝覆盖已有插件和不同的同名配置。中途失败可能留下部分输出，先检查工程差异。仅模块编译失败时，修复工具链后运行 `python -m sdk.native_setup @setup --modules-only --apply`。需要回退时关闭编辑器和服务，按安装前快照还原工程与客户端配置。
+
+## 验证蓝图
+
+1. 将 g2sdk.mcp.json 的 mcpServers 条目导入客户端，避免与其他工程的同名服务混用。重启客户端并打开目标 .uproject。
+2. 运行 puerts_diagnostic，核对项目目录与 .uproject 所在目录一致。遇到 session_stale 时检查目标工程是否已打开、插件是否已加载、服务环境中的 MCP_UNREAL_PROJECT_ROOT 是否指向正确目录。项目不匹配时停止写入。
+3. 编译并保存蓝图，检查编译错误、实际引脚、事件调用和退出条件。关闭重开后复查生成类。UBT 只编译本机模块。还需 Cook、融合、核对类引用并在隔离游戏里检查状态切换。
+
+## 自有角色与装备检查
+
+- 身体的每个变体都要检查骨架、蒙皮权重、材质槽和衣物覆盖。先在编辑器单独播放动作，再叠加头发、服饰、装备逐件排查。若单独播放已穿模，修正姿势、权重或几何。若仅游戏中出现，核对实际绑定类、原版残留组件以及挂点变换。
+- 在活动网格或其 Skeleton 上确认名为 `Weapon` 的挂点或骨骼，使用预览物检查手部相对位置。骨架名称表出现该名称仍须核实父骨和变换。检查导入单位和轴向。为模型指定自己的材质并确认 Cook 后引用，避免引擎网格占位材质。
+- `idleAnimation` 仅播放单段预览。完整动作使用 `animationClass` 指向同骨架 AnimBP 生成类，二者选一。检查移动、腾空、落地、姿态优先级、事件触发与复位、打断和重复触发。
+- `portrait` 指向已 Cook 的自有 Texture2D。逐一检查选择页、配置页和战斗 HUD，切回原版角色验证回退。
+- 武器静态展示网格用 `appearance.mesh`。组件局部位置 `meshLocation` 用厘米，`meshScale` 为三个正数，默认 [1,1,1]，`meshRotation` 按 Pitch、Yaw、Roll 填角度，默认 [0,0,0]。旧包若依赖模板的隐式缩放或旋转，需要显式填写。挂点 `mounts` 单独配置。
+- 配件的 `displayMesh` 用于展示，`equippedMesh` 用于装配。研发列表只证明分类。应用后回场景，从无遮挡角度检查装备与角色的相对位置。
+- 混合构建回执的 `visualWarnings` 标出缺失声明、单段预览、可疑材质导入和挂点名称缺失等线索。无法读取配套骨架时挂点标为 UNKNOWN。无警告也需要实机验收。
