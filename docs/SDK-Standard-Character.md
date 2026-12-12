@@ -49,6 +49,16 @@ python -B -m sdk.author_cli check-animation .\animation.json --strict
 
 `build-mixed` 对同时声明身体和动画的角色比对 Cooked 对象的骨架引用。可确认的路径冲突会终止构建。回执 `bindings.character.rigs` 按角色 ID 给出各字段的骨架路径，`MATCH` 表示引用一致，`UNKNOWN` 表示证据不足，例如 Cook 后缺少目标骨架属性。路径一致仍需检查蒙皮、姿态和运行时动画播放。
 
+### 核对编辑器实际生成的事件图
+
+编译后分别调用 `puerts_anim_blueprint_inspect` 和 `puerts_graph_inspect`，后者指定 `graph_name="EventGraph"`。将两次成功响应的 `data` 对象单独保存为 UTF-8 JSON，每份上限 16 MiB。沿用实际构建请求的路径。
+
+```powershell
+python -B -m sdk.author_cli check-animation .\animation.json --readback .\anim-data.json .\graph-data.json
+```
+
+即使蓝图状态为 `UpToDate`，构建器也可能因部分连接无法解析而丢弃事件图。检查器比对资产、生成类、骨架、编译状态、状态和过渡数量，并核对事件图节点类型数量下限、自定义事件名和连接数量下限。允许编辑器保留默认节点。命令只读取已有证据，`compilation=NOT_RUN` 表示本次命令未启动编译。仍需检查具体引脚、默认值和发送端，并在运行时验证动作退出。
+
 ### 作者主动技能
 
 在版本 2 的 `g2runtime` 玩家组件中订阅 `character.skill`，并在 `characterIds` 列出本作者已注册的角色稳定 ID。每个角色绑定一个组件。组件实现公共 Blueprint 函数 `G2SDKActivateCharacterSkill(CharacterId: string, Slot: byte) → ReturnValue: float`。`Slot` 为 `0` 基础技能、`1` 必杀。单机玩家通过原版动作、剧情、解锁与冷却条件后，使用当前角色对应的组件。

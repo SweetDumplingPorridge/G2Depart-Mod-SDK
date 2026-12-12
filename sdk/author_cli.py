@@ -92,15 +92,15 @@ def parse_source(data):
     return source
 
 
-def read_bytes(path):
+def read_bytes(path, limit=MAX_BYTES):
     try:
         with path.open("rb") as handle:
-            data = handle.read(MAX_BYTES + 1)
+            data = handle.read(limit + 1)
     except OSError as exc:
         raise Failure("read_error",
                       "cannot read source: %s" % (exc.strerror or "error"))
-    if len(data) > MAX_BYTES:
-        raise Failure("input_too_large", "input exceeds 1 MiB")
+    if len(data) > limit:
+        raise Failure("input_too_large", "input exceeds %d MiB" % (limit // 1048576))
     return data
 
 
@@ -276,6 +276,8 @@ def build_parser():
     subparsers.add_parser("doctor", help="check the game, engine, and authoring tools")
     animation = subparsers.add_parser("check-animation", help="inspect a native AnimBlueprint JSON request offline")
     animation.add_argument("path", type=Path)
+    animation.add_argument("--readback", nargs=2, type=Path, metavar=("ANIM", "GRAPH"),
+                           help="compare native AnimBlueprint and EventGraph inspection data")
     animation.add_argument("--strict", action="store_true", help="return exit code 2 on unresolved warnings")
     init_parser = subparsers.add_parser("init")
     init_parser.add_argument("path")
@@ -344,6 +346,10 @@ def main(argv=None):
             from .animcheck import check_animation
             try:
                 result = check_animation(request)
+                if parsed.readback:
+                    from .animation_readback import verify_animation_readback
+                    inspections = [parse_source(read_bytes(path, 16 * MAX_BYTES)) for path in parsed.readback]
+                    result["readback"] = verify_animation_readback(request, *inspections)
             except ValueError as exc:
                 return fail(command, "invalid_animation", str(exc))
             blocked = bool(parsed.strict and result["warnings"])
