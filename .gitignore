@@ -41,3 +41,24 @@ g2sdk.mcp.json
 *.uasset
 !/examples/runtime-author/Content/G2SDK/m_mnwgkylofzrgk5db/BP_G2SDK_FireProbe.uasset
 !/examples/runtime-author/Content/G2SDK/m_mnwgkylofzrgk5db/BP_G2SDK_WorldStateProbe.uasset
+
+# Local author inputs, DCC work files and private playtest captures
+SourceAssets/
+HD2-assets/
+hd2-review/
+*.fbx
+*.blend
+*.blend[0-9]*
+*.glb
+*.gltf
+*.dds
+*.tga
+*.psd
+*.exr
+*.upluginmanifest
+*.7z
+*.rar
+*.pdb
+*.mp4
+*.mkv
+*.mov
