@@ -13,6 +13,21 @@ from sdk.weapon_id_allocator import rows
 NAMESPACE, DONOR_ROW = 'G2ModSDK', 6
 
 
+def _fit_rows_to_content(asset):
+    # The stock canvas children provide their own height. Fill would distribute
+    # the viewport height across all rows instead of reserving their natural size.
+    slots = K.property_value(K.named_export(asset, 'VerticalBox_88'), 'Slots')
+    for entry in slots:
+        slot = asset['Exports'][entry['Value'] - 1]
+        size = K.property_value(slot, 'Size')
+        rule, = (p for p in size if p['Name'] == 'SizeRule')
+        if rule.get('EnumType') != 'ESlateSizeRule' or rule.get('EnumValue') != 'ESlateSizeRule::Fill':
+            raise ValueError('primary picker row size rule changed')
+        rule['EnumValue'] = 'ESlateSizeRule::Automatic'
+    from scripts.sdk_cooked_imports import add_names
+    add_names(asset, ('ESlateSizeRule::Automatic',))
+
+
 def _text(row, prop):
     return K.find_property(row, prop)['CultureInvariantString']
 
@@ -22,7 +37,7 @@ def _name(entry, slot):
     return prefix + donor[len(prefix):].replace(str(DONOR_ROW), str(slot), 1)
 
 
-def extend_picker(asset, bindings, select_table):
+def extend_picker(asset, bindings, select_table, *, scroll_donor=None):
     new_asset = copy.deepcopy(asset)
     if not bindings:
         return new_asset
@@ -46,7 +61,8 @@ def extend_picker(asset, bindings, select_table):
         K.clone_picker_row(new_asset, new_row=slot, select_row=select_row,
                            display_cn=_text(row, 'gun_name_CN'),
                            display_en=_text(row, 'gun_name_EN'),
-                           handler=handler, namespace=NAMESPACE, donor_row=DONOR_ROW)
+                           handler=handler, namespace=NAMESPACE, donor_row=DONOR_ROW,
+                           expand_canvas=scroll_donor is None)
         label = K.named_export(new_asset, 'TextBlock_weapon_name_%d_block' % slot)
         text_prop, = (prop for prop in label['Data'] if prop['Name'] == 'Text')
         text_prop['CultureInvariantString'] = ' - '
@@ -76,5 +92,9 @@ def extend_picker(asset, bindings, select_table):
                                         forward, key_opcode='EX_ByteConst', value_opcode='EX_IntConst')
     result = ROUTES.append_index_routes(result, 'get_gun_type_by_weapon_LOCO_number',
                                         reverse, key_opcode='EX_IntConst', value_opcode='EX_ByteConst')
+    if scroll_donor is not None:
+        from scripts.sdk_cooked_weapon_scroll import wrap_picker
+        _fit_rows_to_content(result)
+        wrap_picker(result, scroll_donor, original_count)
     picker.verify_widget_creation_dependencies(asset, result)
     return result

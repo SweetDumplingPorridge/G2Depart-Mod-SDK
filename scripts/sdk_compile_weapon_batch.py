@@ -26,7 +26,8 @@ def _source_map(sources, required, label):
     return sources
 
 
-def compile_weapon_batch(descriptors, limits, provider, pickers, loadouts, *, profile=None, previous=None):
+def compile_weapon_batch(descriptors, limits, provider, pickers, loadouts, *, profile=None, previous=None,
+                         scroll_donor=None):
     registry = compile_registry(descriptors, limits, profile=profile, previous=previous)
     contents = registry["contents"]
     kinds = sorted({record["kind"] for record in contents.values()})
@@ -68,7 +69,7 @@ def compile_weapon_batch(descriptors, limits, provider, pickers, loadouts, *, pr
     assets = {by_key[key].path: by_key[key].json for key in ALLOWED_ASSETS}
     select_table = by_key["gun_select"].json
     for path in PICKER_PATHS:
-        assets[path] = extend_picker(pickers[path], bindings, select_table)
+        assets[path] = extend_picker(pickers[path], bindings, select_table, scroll_donor=scroll_donor)
     routes = {binding["ordinal"]: binding["gunDataRow"] for binding in bindings.values()}
     for path in LOADOUT_PATHS:
         assets[path] = append_index_routes(loadouts[path], ROUTE_FUNCTION, routes,

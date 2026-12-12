@@ -49,3 +49,7 @@ python -m sdk.native_setup @setup --build-modules --apply
 - 武器静态展示网格用 `appearance.mesh`。组件局部位置 `meshLocation` 用厘米，`meshScale` 为三个正数，默认 [1,1,1]，`meshRotation` 按 Pitch、Yaw、Roll 填角度，默认 [0,0,0]。旧包若依赖模板的隐式缩放或旋转，需要显式填写。挂点 `mounts` 单独配置。
 - 配件的 `displayMesh` 用于展示，`equippedMesh` 用于装配。研发列表只证明分类。应用后回场景，从无遮挡角度检查装备与角色的相对位置。
 - 混合构建回执的 `visualWarnings` 标出缺失声明、单段预览、可疑材质导入和挂点名称缺失等线索。无法读取配套骨架时挂点标为 UNKNOWN。无警告也需要实机验收。
+
+## 主武器选择菜单
+
+在 1.0.54 中，原版主武器选择列表有 6 行，包含“不携带”。混合构建会同时处理武器箱和出发前的选择页。新增条目超过原版容量时，菜单保持原高度，鼠标移入列表后可用滚轮上下浏览。作者不需要声明控件或修改原版 UI。仅使用底层批处理函数时，通过 `scroll_donor` 传入原版 `UI_quest_day_main` 的解码结果。

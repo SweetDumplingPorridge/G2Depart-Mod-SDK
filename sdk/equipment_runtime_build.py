@@ -45,6 +45,7 @@ PARENT = 'G2_depart/Content/MP_System/Game/Blueprints/Player_char_main.uasset'
 SAVE = 'G2_depart/Content/player_character_BP/00_char_bp/save/GG_save_D.uasset'
 PREVIEW = 'G2_depart/Content/player_character_BP/01_aya/bp/Player_BP_child_Null.uasset'
 RESEARCH = 'G2_depart/Content/TD_Dynamic_Crosshair/UI_ECO_sys/attach_box/UI_attach_box_main.uasset'
+PICKER_SCROLL_DONOR = f'{UI_ROOT}/quest_box/UI_quest_day_main.uasset'
 WEAPON_CARDS = (
     f'{UI_ROOT}/weapon_box/UI_weapon_box_child_gun_slot.uasset',
     f'{UI_ROOT}/weapon_select/UI_weapon_child_gun_slot.uasset',
@@ -122,7 +123,8 @@ def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader
 
 def equipment_runtime_source_paths(*, include_research):
     """Return the exact source paths for one equipment runtime compilation."""
-    required = (*LOADOUT_PATHS, *WEAPON_CARDS, PARENT, SAVE, *ACTOR_NAMES, *PICKER_PATHS, PREVIEW)
+    required = (*LOADOUT_PATHS, *WEAPON_CARDS, PARENT, SAVE, *ACTOR_NAMES, *PICKER_PATHS, PREVIEW,
+                PICKER_SCROLL_DONOR)
     return (*required, RESEARCH, RESEARCH_DONOR) if include_research else required
 
 
@@ -142,7 +144,7 @@ def compile_equipment_runtime_assets(registry, data_assets, bindings, attachment
     assets = dict(data_assets)
     select_table = assets[ASSET_INDEX['gun_select'].path]
     for path in PICKER_PATHS:
-        assets[path] = extend_picker(sources[path], bindings, select_table)
+        assets[path] = extend_picker(sources[path], bindings, select_table, scroll_donor=sources[PICKER_SCROLL_DONOR])
     for path in WEAPON_CARDS:
         assets[path] = extend_weapon_cards(sources[path], bindings, donors, select_table, attachments)
     row_by_ordinal = {binding['ordinal']: binding['gunDataRow'] for binding in bindings.values()}
@@ -183,6 +185,16 @@ def compile_equipment_runtime_assets(registry, data_assets, bindings, attachment
 def verify_equipment_runtime_asset(member, expected, actual, *, donors):
     """Verify a cooked member after serialization, including equipment graph routes."""
     cooked.verify_asset_readback(expected, actual)
+    if member in PICKER_PATHS:
+        from scripts.sdk_cooked_weapon_scroll import verify_picker_scroll
+        verify_picker_scroll(actual, 6)
+        slots = cooked.property_value(cooked.named_export(actual, 'VerticalBox_88'), 'Slots')
+        if len(slots) > 6:
+            for ref in slots:
+                size = cooked.property_value(actual['Exports'][ref['Value']-1], 'Size')
+                if not any(p['Name'] == 'SizeRule' and p.get('EnumValue') == 'ESlateSizeRule::Automatic'
+                           for p in size):
+                    raise ValueError('primary picker row could collapse in scroll viewport')
     if member in equipment_runtime_source_paths(include_research=True):
         cooked.verify_blueprint_structure(actual)
     draft_graph = {LOADOUT_PATHS[0]: BOX_GRAPH, PLAYER_PATH: PLAYER_GRAPH}.get(member)

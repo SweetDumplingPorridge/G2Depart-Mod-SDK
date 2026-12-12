@@ -514,7 +514,7 @@ def _collect_subtree(exports: list[dict], root_index: int, subtree: set[int]) ->
 
 def clone_picker_row(asset: dict, *, new_row: int, select_row: int, display_cn: str,
                      display_en: str, handler: str, namespace: str,
-                     donor_row: int = 7) -> dict:
+                     donor_row: int = 7, expand_canvas: bool = True) -> dict:
     exports = asset["Exports"]
     class_export = next((export for export in exports
                          if type_name(export) == "ClassExport"), None)
@@ -623,7 +623,8 @@ def clone_picker_row(asset: dict, *, new_row: int, select_row: int, display_cn: 
     panel_slot = property_value(vertical_box, "Slot")
     panel_height = next(node for node in walk(exports[panel_slot - 1].get("Data", []))
                         if node.get("Name") == "Bottom")
-    row_height = panel_height["Value"] / (len(slots) - 1)
+    # A scroll viewport keeps the stock background and all ancestor bounds.
+    row_height = panel_height["Value"] / (len(slots) - 1) if expand_canvas else 0
     container = vertical_box
     resized: set[int] = set()
     while any(prop.get("Name") == "Slot" for prop in container.get("Data", [])):

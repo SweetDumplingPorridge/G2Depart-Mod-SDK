@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 
-from r7_merged_cooked_common import type_name, walk
+from scripts.r7_merged_cooked_common import type_name, walk
 from scripts.sdk_cooked_imports import add_names, remap_import
 
 

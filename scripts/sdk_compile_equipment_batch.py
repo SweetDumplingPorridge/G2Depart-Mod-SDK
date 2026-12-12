@@ -14,8 +14,10 @@ ACTOR_DIR = 'G2_depart/Content/player_character_BP/01_aya/bp/'
 ACTOR_NAMES = (ACTOR_DIR + 'Player_BP_Child.uasset', ACTOR_DIR + 'Player_BP_AI_friend.uasset')
 
 
-def compile_equipment_batch(descriptors, limits, provider, pickers, loadouts, actor_sources, *, profile=None, previous=None):
-    result = compile_weapon_batch(descriptors, limits, provider, pickers, loadouts, profile=profile, previous=previous)
+def compile_equipment_batch(descriptors, limits, provider, pickers, loadouts, actor_sources, *, profile=None,
+                            previous=None, scroll_donor=None):
+    result = compile_weapon_batch(descriptors, limits, provider, pickers, loadouts, profile=profile,
+                                  previous=previous, scroll_donor=scroll_donor)
     registry, bindings, metadata = result['registry'], result['bindings'], dict(result['metadata'])
     kinds = {item['kind'] for item in registry['contents'].values()}
 
