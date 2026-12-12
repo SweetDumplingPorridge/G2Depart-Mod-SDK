@@ -550,6 +550,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             if bodies:
                 from scripts.sdk_owned_body_material import verify_body_material
                 verify_body_material(actual, bodies)
+            labels = bindings.get('character', {}).get('hudNames', {}).get(member)
+            if labels:
+                from scripts.sdk_cooked_hud_name import verify_hud_names
+                verify_hud_names(actual, labels)
             routes = bindings.get('character', {}).get('hudPortraits', {}).get(member)
             if routes:
                 from scripts.sdk_cooked_hud_portrait import verify_hud_portraits

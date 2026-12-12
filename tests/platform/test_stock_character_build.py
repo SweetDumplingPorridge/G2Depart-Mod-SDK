@@ -63,14 +63,18 @@ def test_stock_character_preserves_default_capacity_and_original_registry(monkey
     monkeypatch.setattr(stock, '_variants', lambda *args: [{'body': body} for _ in range(3)])
     monkeypatch.setattr(stock, '_texture_import', lambda *args: -1)
 
+    hud = stock._member(stock.UI + 'UI_main_screen/W_UI_main_right')
+    from scripts import sdk_cooked_hud_name
+    monkeypatch.setattr(sdk_cooked_hud_name, 'bind_hud_names', lambda asset, names: asset.update(names))
+
     def compile_character(normalized, base, owned, portraits, **options):
         assert normalized['contents'][content_id]['detail'] == {
             **detail, 'backpackCapacity': 5, 'meshVariants': [{'body': body}] * 3,
         }
         assert dict(owned) == {'test.stock-role': {body}}
-        return {'assets': {'player': base['player'], 'picker': base['picker']},
+        return {'assets': {'player': base['player'], 'picker': base['picker'], 'hud': {}},
                 'bindings': {content_id: {'ordinal': 6}},
-                'runtimeAssetPaths': {}, 'runtimeUIAssetPaths': {}, 'requiredCookedPackages': []}
+                'runtimeAssetPaths': {}, 'runtimeUIAssetPaths': {'hud': hud}, 'requiredCookedPackages': []}
 
     from scripts import sdk_cooked_character_roster_order
 
@@ -85,7 +89,8 @@ def test_stock_character_preserves_default_capacity_and_original_registry(monkey
     monkeypatch.setattr(sdk_cooked_character_roster_order, 'extend_roster_order', order_roster)
     assets, evidence = compile_stock_character_assets(registry, sources)
     picker = stock._member(stock.ROLE_SOURCES['picker'])
-    assert set(assets) == {stock._member(stock.ROLE_SOURCES['player']), picker}
+    assert set(assets) == {stock._member(stock.ROLE_SOURCES['player']), picker, hud}
+    assert evidence['hudNames'][hud] == assets[hud] == {'6': 'Scout'}
     assert assets[picker] is sorted_picker
     assert evidence['bindings'] == {content_id: {'ordinal': 6}}
     assert registry['contents'][content_id]['detail'] == detail

@@ -75,3 +75,10 @@ python -m sdk.cook_guard restore --project $project --bridge-root $bridge --appl
 ```
 
 恢复会逐字节核对原始描述符。遇到本地修改或版本不符时工具拒绝覆盖，请先核对源码版本与项目差异。最后用 puerts_diagnostic 核实工程路径。
+
+### 原生工程的交付前检查
+
+1. 用 `puerts_read_property` 读取骨骼网格的 `Materials`，逐槽核对 `materialSlotName` 和 `materialInterface`。后者为 `None` 表示该槽没有默认材质。独立创建材质后，还要在 Skeletal Mesh Editor 的 Materials 面板按槽名分配并保存，确认材质支持 Skeletal Mesh。静态网格另查 Static Materials。保存后重开资产复查，并核对 Cooked 引用及打包成员。
+2. 若 `puerts_set_property` 返回 `Writable property is not approved.`，该次写入未获批准。使用编辑器原生面板完成分配。不要将计划、创建资产或导入 FBX 成功视为已分配材质。
+3. 预览低姿态动作时固定地面高度，逐帧检查蒙皮顶点最低点和根骨轨迹。分开记录根骨旋转产生的下沉、胶囊高度变化与组件偏移，避免全局抬高网格影响站立。检查进入和退出过渡，尤其是非循环片段的尾帧。
+4. 战斗 HUD 从 `displayName` 读取自有角色名称，主名称控件显示完整字段，副名称控件留空。肖像单独通过 `portrait` 声明。长名称需要在目标分辨率检查裁切。

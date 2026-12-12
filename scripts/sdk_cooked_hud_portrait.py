@@ -40,13 +40,13 @@ def _routes(asset, portraits):
         if (C.type_name(root) != 'EX_LetObj' or C.type_name(original) != 'EX_ObjectConst'
                 or not -len(asset['Imports']) <= ref < 0 or asset['Imports'][-1-ref]['ObjectName'] != expected):
             raise ValueError('unsupported HUD portrait assignment')
-        yield root, selector, sorted(entries), (graph['CreateBeforeSerializationDependencies'],
+        yield donor, root, selector, sorted(entries), (graph['CreateBeforeSerializationDependencies'],
                                                cls['SerializationBeforeSerializationDependencies'])
 
 
 def bind_hud_portraits(asset, portraits):
     def mutate(fn):
-        for root, selector, entries, dependencies in _routes(asset, portraits):
+        for _, root, selector, entries, dependencies in _routes(asset, portraits):
             original = root['AssignmentExpression']
             if C.type_name(original) != 'EX_ObjectConst':
                 raise ValueError('HUD portrait already routed')
@@ -70,7 +70,7 @@ def verify_hud_portraits(asset, portraits):
     if not audit_player_asset(asset, GRAPH)['exact']:
         raise ValueError('invalid HUD VM offsets')
     imports = asset['Imports']
-    for root, selector, entries, dependencies in _routes(asset, portraits):
+    for _, root, selector, entries, dependencies in _routes(asset, portraits):
         switch = root['AssignmentExpression']
         if C.type_name(switch) != 'EX_SwitchValue' or switch['IndexTerm'] != selector:
             raise ValueError('HUD selector changed')

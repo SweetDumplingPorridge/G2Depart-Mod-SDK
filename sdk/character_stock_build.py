@@ -273,9 +273,14 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
     if result['requiredCookedPackages']:
         raise ValueError('stock character unexpectedly requires generated assets')
     evidence = {'bindings': result['bindings'], 'donors': profiles}
+    from scripts.sdk_cooked_hud_name import bind_hud_names
+    hud = _member(UI + 'UI_main_screen/W_UI_main_right')
+    labels = {str(result['bindings'][cid]['ordinal']): registry['contents'][cid]['detail']['displayName']
+              for cid in profiles}
+    bind_hud_names(assets[hud], labels)
+    evidence['hudNames'] = {hud: labels}
     if custom_portraits:
         from scripts.sdk_cooked_hud_portrait import bind_hud_portraits
-        hud = _member(UI + 'UI_main_screen/W_UI_main_right')
         routes = {str(result['bindings'][cid]['ordinal']): path for cid, path in custom_portraits.items()}
         bind_hud_portraits(assets[hud], routes)
         evidence['hudPortraits'] = {hud: routes}
