@@ -40,14 +40,20 @@ def verify_public_export(asset, path, kind):
     raise ValueError(f'{path}: expected a public Cooked {kind}')
 
 
-def verify_owned_objects(requests, owned, decode):
+def verify_owned_objects(requests, owned, decode, *, rig_report=None):
     verified, decoded = defaultdict(set), {}
+    samples = []
     for cid, field, path, kind, header, owner in owned_object_requests(requests):
         sidecar = header.removesuffix('.uasset') + '.uexp'
         if any(member not in owned or owned[member][2] != owner for member in (header, sidecar)):
             raise ValueError(f'{cid}: {field} requires a cooked {kind} in its owning Mod')
         if header not in decoded:
             decoded[header] = decode(owned[header][0], header, owner)
-        verify_public_export(decoded[header], path, kind)
+        export = verify_public_export(decoded[header], path, kind)
+        if rig_report is not None:
+            samples.append((cid, field, path, kind, decoded[header], export))
         verified[cid].add(path)
+    if samples:
+        from .rigcheck import check_rigs
+        rig_report.update(check_rigs(samples))
     return dict(verified)

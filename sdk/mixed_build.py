@@ -198,12 +198,17 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
         if 'character' in kinds:
             from .character_stock_build import character_presentation_requests
             from .owned_presentation import verify_owned_objects
-            verified = verify_owned_objects(character_presentation_requests(registry), owned,
-                                            lambda pak, member, owner: _read_asset(pak, member, None, dest,
-                                                                                  'role-presentation-' + owner))
+            rigs = {}
+            verified = verify_owned_objects(
+                character_presentation_requests(registry), owned,
+                lambda pak, member, owner: _read_asset(pak, member, None, dest, 'role-presentation-' + owner),
+                rig_report=rigs,
+            )
             assets, bindings['character'] = compile_stock_character_assets(
                 registry, read_sources(CHARACTER_SOURCES), verified_assets=verified,
             )
+            if rigs:
+                bindings['character']['rigs'] = rigs
             character_members.update(assets)
             effective.update(assets)
 

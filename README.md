@@ -10,6 +10,8 @@ G2Depart 的第三方 Mod 开发工具包。提供内容注册、依赖与冲突
 
 ```powershell
 python -B -m sdk.author_cli --help
+# 可选，离线检查原生动画蓝图构建请求
+# python -B -m sdk.author_cli check-animation .\animation.json --strict
 New-Item -ItemType Directory -Path .\scratch -Force | Out-Null
 python -B -m sdk.author_cli init .\scratch\ExampleMod --id author.example --name "Example Mod"
 python -B -m sdk.author_cli validate .\scratch\ExampleMod

@@ -274,6 +274,9 @@ def build_parser():
     parser = Parser(prog="sdk.author_cli")
     subparsers = parser.add_subparsers(dest="command")
     subparsers.add_parser("doctor", help="check the game, engine, and authoring tools")
+    animation = subparsers.add_parser("check-animation", help="inspect a native AnimBlueprint JSON request offline")
+    animation.add_argument("path", type=Path)
+    animation.add_argument("--strict", action="store_true", help="return exit code 2 on unresolved warnings")
     init_parser = subparsers.add_parser("init")
     init_parser.add_argument("path")
     init_parser.add_argument("--id", required=True)
@@ -331,11 +334,24 @@ def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] == "doctor":
         return author_doctor_main(arguments[1:])
-    commands = ("init", "validate", "package", "build", "build-talents",
+    commands = ("init", "validate", "check-animation", "package", "build", "build-talents",
                 "build-equipment", "build-equipment-runtime", "build-mixed")
     command = arguments[0] if arguments and arguments[0] in commands else "unknown"
     try:
         parsed = build_parser().parse_args(arguments)
+        if parsed.command == "check-animation":
+            request = parse_source(read_bytes(parsed.path))
+            from .animcheck import check_animation
+            try:
+                result = check_animation(request)
+            except ValueError as exc:
+                return fail(command, "invalid_animation", str(exc))
+            blocked = bool(parsed.strict and result["warnings"])
+            if blocked:
+                error = {"code": "animation_warnings", "message": "review unresolved animation warnings"}
+                result.update(error=error, errors=[error])
+            emit(command, not blocked, compilation="NOT_RUN", **result)
+            return 2 if blocked else 0
         if parsed.command == "init":
             return cmd_init(parsed.path, parsed.id, parsed.name, parsed.game_version)
         if parsed.command == "validate":

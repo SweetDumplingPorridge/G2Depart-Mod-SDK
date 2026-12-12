@@ -36,6 +36,19 @@ python -B -m sdk.author_cli build-mixed <author.g2mod> <other.g2mod> --stock-pak
 
 在作者工程打包自有资源之后用 `package --pak` 和 `build-mixed`。融合器核验命名空间、资源归属及类型，回执的 `bindings.character.presentation` 给出已绑定对象。原版动作模板仍控制技能及输入。动画蓝图、角色骨骼和游戏内蒙太奇需要对应的兼容动作图。
 
+### 动画图离线检查
+
+把传给 `puerts_anim_blueprint_build` 的原生参数保存为 UTF-8 JSON，直接以请求对象为根。使用公开 CLI 检查状态、过渡和事件图引用。
+
+```powershell
+python -B -m sdk.author_cli check-animation .\animation.json
+python -B -m sdk.author_cli check-animation .\animation.json --strict
+```
+
+结构错误返回 2。普通模式允许带警告通过，严格模式遇到警告也返回 2。检查结果只覆盖输入文件。自定义事件声明只能说明有接收端，调用方可能在另一个蓝图中。请在发送端确认目标实例、调用时机和参数，在接收端观察状态变化。一次性动画要分别测试正常结束、中途取消和紧接着再次触发，确认旧的结束通知不会清掉下一次请求。随后在 UE4.27 中编译、检查连接、Cook，并在隔离游戏中验证实际绑定。
+
+`build-mixed` 对同时声明身体和动画的角色比对 Cooked 对象的骨架引用。可确认的路径冲突会终止构建。回执 `bindings.character.rigs` 按角色 ID 给出各字段的骨架路径，`MATCH` 表示引用一致，`UNKNOWN` 表示证据不足，例如 Cook 后缺少目标骨架属性。路径一致仍需检查蒙皮、姿态和运行时动画播放。
+
 ### 作者主动技能
 
 在版本 2 的 `g2runtime` 玩家组件中订阅 `character.skill`，并在 `characterIds` 列出本作者已注册的角色稳定 ID。每个角色绑定一个组件。组件实现公共 Blueprint 函数 `G2SDKActivateCharacterSkill(CharacterId: string, Slot: byte) → ReturnValue: float`。`Slot` 为 `0` 基础技能、`1` 必杀。单机玩家通过原版动作、剧情、解锁与冷却条件后，使用当前角色对应的组件。
