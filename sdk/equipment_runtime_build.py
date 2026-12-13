@@ -28,6 +28,7 @@ from scripts.sdk_cooked_equipment_weapon_runtime import (
 )
 from scripts.sdk_cooked_graph_layout import audit_graph
 from scripts.sdk_cooked_index_routes import append_index_routes
+from scripts.sdk_cooked_equipment_placement import MEMBER as PLACEMENT, extend_placement, verify_placement
 from scripts.sdk_cooked_weapon_box_draft import BOX_GRAPH, PLAYER_GRAPH, PLAYER_PATH, extend_weapon_box_draft
 from scripts.sdk_cooked_weapon_cards import extend_weapon_cards, verify_weapon_cards
 from scripts.sdk_cooked_weapon_picker import extend_picker
@@ -124,7 +125,7 @@ def _equipment_data(registry, stock, dest, *, verified_meshes=None, stock_reader
 def equipment_runtime_source_paths(*, include_research):
     """Return the exact source paths for one equipment runtime compilation."""
     required = (*LOADOUT_PATHS, *WEAPON_CARDS, PARENT, SAVE, *ACTOR_NAMES, *PICKER_PATHS, PREVIEW,
-                PICKER_SCROLL_DONOR)
+                PICKER_SCROLL_DONOR, PLACEMENT)
     return (*required, RESEARCH, RESEARCH_DONOR) if include_research else required
 
 
@@ -142,6 +143,7 @@ def compile_equipment_runtime_assets(registry, data_assets, bindings, attachment
         raise ValueError('stock donor lacks required runtime routes: ' + json.dumps(unsupported))
 
     assets = dict(data_assets)
+    assets[PLACEMENT] = extend_placement(sources[PLACEMENT], donors)
     select_table = assets[ASSET_INDEX['gun_select'].path]
     for path in PICKER_PATHS:
         assets[path] = extend_picker(sources[path], bindings, select_table, scroll_donor=sources[PICKER_SCROLL_DONOR])
@@ -204,6 +206,8 @@ def verify_equipment_runtime_asset(member, expected, actual, *, donors):
         verify_research_graphs(actual)
     if member in WEAPON_CARDS:
         verify_weapon_cards(actual)
+    if member == PLACEMENT:
+        verify_placement(actual, donors)
     if member in ACTOR_NAMES:
         audit_weapon_runtime_routes(actual, donors)
     key = {ACTOR_NAMES[0]: 'player', ACTOR_NAMES[1]: 'ai', PREVIEW: 'preview'}.get(member)

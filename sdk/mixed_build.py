@@ -207,6 +207,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                 character_presentation_requests(registry), owned,
                 lambda pak, member, owner: _read_asset(pak, member, None, dest, 'role-presentation-' + owner),
                 rig_report=rigs, visual_warnings=visual_warnings,
+                arm_sockets={cid: item['detail']['firstPersonArms']['equipmentSocket']
+                             for cid, item in registry['contents'].items()
+                             if item['kind'] == 'character'
+                             and 'equipmentSocket' in item['detail'].get('firstPersonArms', {})},
                 anchors={cid: item['detail']['firstPersonAnchor'] for cid, item in registry['contents'].items()
                          if item['kind'] == 'character' and 'firstPersonAnchor' in item['detail']},
             )

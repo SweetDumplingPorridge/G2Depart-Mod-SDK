@@ -212,6 +212,9 @@ def test_view_arms_have_an_independent_owned_rig(mode):
         fixture.owned[header[:-7] + '.uexp'] = (None, None, 'foreign' if mode == 'foreign' else MOD)
     if mode == 'match':
         verified, report, _ = _run(fixture, with_report=True)
+        with pytest.raises(ValueError, match='equipmentSocket'):
+            verify_owned_objects(fixture.requests, fixture.owned, lambda asset, *args: asset,
+                                 arm_sockets={CID: 'MissingSocket'})
         assert len(verified[CID]) == 4
         assert report[CID]['status'] == 'MATCH'
     else:

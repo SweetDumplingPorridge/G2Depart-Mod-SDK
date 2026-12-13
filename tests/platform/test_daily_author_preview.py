@@ -68,7 +68,7 @@ def test_extracted_sdk_has_no_development_path_dependency(tmp_path, monkeypatch)
     invoke('import sdk.equipment_runtime_build; from pathlib import Path; '
            'assert Path(sdk.equipment_runtime_build.__file__).is_relative_to(Path(preview_root))')
     invoke('import sdk.mesh_materials, sdk.visual_audit, sdk.rigcheck; '
-           'from scripts import sdk_cooked_first_person, sdk_cooked_view_bones, sdk_mesh_slots')
+           'from scripts import sdk_cooked_first_person, sdk_cooked_view_bones, sdk_mesh_slots, sdk_cooked_equipment_placement, sdk_cooked_view_equipment')
     invoke('import sdk.mixed_build; from scripts import sdk_cooked_runtime_consumable_events; '
            'from sdk.runtime import gameplay_callback; '
            'assert gameplay_callback(sdk_cooked_runtime_consumable_events.EVENT)["inputs"] == (("Kind", "byte"),)')

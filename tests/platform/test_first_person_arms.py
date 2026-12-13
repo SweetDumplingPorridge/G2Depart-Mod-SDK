@@ -108,3 +108,31 @@ def test_anchor_without_arms_is_accepted():
         (MOD, CID, 'meshVariants[1].body'): ('a', 'SkeletalMesh'),
         (MOD, CID, 'meshVariants[2].body'): ('a', 'SkeletalMesh'),
     }
+
+
+RIGGED_ARMS = {
+    'mesh': ARMS['mesh'],
+    'animationClass': '/Game/Arms/ABP_FirstPersonArms.ABP_FirstPersonArms_C',
+    'equipmentSocket': 'hand_r_equipment',
+}
+
+
+def test_first_person_arms_animation_class_and_equipment_socket():
+    requests = character_presentation_requests(_registry(_detail(
+        meshVariants=[{'body': 'a'}] * 3, firstPersonAnchor='head',
+        firstPersonArms=dict(RIGGED_ARMS),
+    )))
+    assert requests[MOD, CID, 'firstPersonArms.animationClass'] == (
+        RIGGED_ARMS['animationClass'], 'AnimBlueprintGeneratedClass')
+    assert (MOD, CID, 'firstPersonArms.equipmentSocket') not in requests
+    assert (MOD, CID, 'firstPersonArms.idleAnimation') not in requests
+
+
+@pytest.mark.parametrize('extra', [{'idleAnimation': 'clip'}, {'equipmentSocket': 'None'},
+                                    {'equipmentSocket': 'a/b'}, {'equipmentSocket': 42}])
+def test_arm_animation_mode_and_socket_validation(extra):
+    with pytest.raises(ValueError):
+        character_presentation_requests(_registry(_detail(
+            meshVariants=[{'body': 'a'}] * 3, firstPersonAnchor='head',
+            firstPersonArms={**RIGGED_ARMS, **extra},
+        )))

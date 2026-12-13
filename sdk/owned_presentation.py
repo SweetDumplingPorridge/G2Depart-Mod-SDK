@@ -40,7 +40,7 @@ def verify_public_export(asset, path, kind):
     raise ValueError(f'{path}: expected a public Cooked {kind}')
 
 
-def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_warnings=None, anchors=None):
+def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_warnings=None, anchors=None, arm_sockets=None):
     verified, decoded = defaultdict(set), {}
     samples = []
     arm_rigs = {}
@@ -72,6 +72,11 @@ def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_war
                 ref = _sample_skeleton(path, kind, decoded[header], export)
                 if not ref or skeleton_asset(ref) is None:
                     raise ValueError(f'{cid}: {field} requires a verified owned Skeleton')
+                if field == 'firstPersonArms.mesh' and arm_sockets and cid in arm_sockets:
+                    names = {n.casefold() for obj in (decoded[header], skeleton_asset(ref))
+                             for n in obj.get('NameMap', [])}
+                    if arm_sockets[cid].casefold() not in names:
+                        raise ValueError(f'{cid}: cannot resolve firstPersonArms.equipmentSocket')
                 if arm_rigs.setdefault(cid, ref) != ref:
                     raise ValueError(f'{cid}: firstPersonArms rig mismatch')
             if anchors and cid in anchors and field.endswith('.body'):

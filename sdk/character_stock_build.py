@@ -142,8 +142,10 @@ def _profiles(registry):
             arms = detail['firstPersonArms']
             if 'firstPersonAnchor' not in detail:
                 raise ValueError(f'{content_id}: firstPersonArms requires firstPersonAnchor')
-            if not isinstance(arms, Mapping) or set(arms) != {'mesh', 'idleAnimation'}:
-                raise ValueError(f'{content_id}: firstPersonArms requires mesh and idleAnimation')
+            if not isinstance(arms, Mapping) or set(arms) - {'equipmentSocket'} not in ({'mesh', 'idleAnimation'}, {'mesh', 'animationClass'}):
+                raise ValueError(f'{content_id}: firstPersonArms requires mesh and idleAnimation or animationClass')
+            if 'equipmentSocket' in arms:
+                validate_bone_name(arms['equipmentSocket'])
         if 'hudName' in detail:
             label = detail['hudName']
             if not isinstance(label, str) or not 1 <= len(label.strip()) <= 12 or not label.isprintable():
@@ -159,7 +161,10 @@ def character_presentation_requests(registry):
         owner = record['provenance']['modId']
         detail = record['detail']
         if 'firstPersonArms' in detail:
-            for key, kind in (('mesh', 'SkeletalMesh'), ('idleAnimation', 'AnimSequence')):
+            for key, kind in (('mesh', 'SkeletalMesh'), ('idleAnimation', 'AnimSequence'),
+                              ('animationClass', 'AnimBlueprintGeneratedClass')):
+                if key not in detail['firstPersonArms']:
+                    continue
                 requests[owner, cid, 'firstPersonArms.' + key] = detail['firstPersonArms'][key], kind
         if {'animationClass', 'idleAnimation'} <= detail.keys():
             raise ValueError(f'{cid}: choose animationClass or idleAnimation')
@@ -334,6 +339,11 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
                 for row in binding['meshRows']}
         if arms:
             view['arms'] = arms
+            sockets = {str(binding['ordinal']): arms[row]['equipmentSocket']
+                       for binding in result['bindings'].values() for row in binding['meshRows']
+                       if row in arms and 'equipmentSocket' in arms[row]}
+            if sockets:
+                view['sockets'] = sockets
         bind_view(assets[player], **view)
         evidence['firstPersonViews'] = {player: view}
     if requested:

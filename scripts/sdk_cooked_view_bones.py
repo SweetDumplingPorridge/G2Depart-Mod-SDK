@@ -101,11 +101,10 @@ def _arm_location(asset, template, arm, body, custom):
     return node
 
 
-def bind_view(asset, routes, profiles, arms=None):
+def bind_view(asset, routes, profiles, arms=None, sockets=None):
     stock = _arm(asset)
     add_names(asset, [ATTACH, OWNER, stock, *routes.values()])
     code = C.function_export(asset, GRAPH)['ScriptBytecode']
-    sites = _sites(asset, code)
     arm = _field(code, 'SpringArm1')
     selector = _field(code, 'character_type')
     first = _field(code, 'is_1st_camera')
@@ -114,7 +113,13 @@ def bind_view(asset, routes, profiles, arms=None):
         field, create = declare_arms(asset, FUNCTION)
         camera = _field(code, '1st_camera')
     old = capture_graph(asset, GRAPH)
-    for name, i in sorted(sites.items(), key=lambda x: -x[1]):
+    if sockets:
+        from scripts.sdk_cooked_view_equipment import equipment_ops, spawn_site
+        add_names(asset, [*sockets.values(), 'S_gun_01'])
+        i = spawn_site(asset, code)
+        code[i+1:i+1] = equipment_ops(asset, code[i], code, selector, profiles, sockets,
+                                      field, first, old[id(code[i+1])][0])
+    for name, i in sorted(_sites(asset, code).items(), key=lambda x: -x[1]):
         if C.type_name(code[i+1]) != 'EX_PopExecutionFlow':
             raise ValueError('unsupported head visibility continuation')
         skip = _op('JumpIfNot', CodeOffset=old[id(code[i+1])][0], BooleanExpression=_enabled(selector, profiles))
@@ -124,6 +129,9 @@ def bind_view(asset, routes, profiles, arms=None):
         if arms:
             ops.append(_op('JumpIfNot', CodeOffset=skip['CodeOffset'], BooleanExpression=valid(asset, field)))
             ops.append(_call(code[i], field, 'SetVisibility', deepcopy(toggle['ContextExpression']['Parameters'][0]), _op('False')))
+            if sockets:
+                ops.extend(equipment_ops(asset, code[i], code, selector, profiles, sockets,
+                                         field, name == 'HideBoneByName', skip['CodeOffset']))
         code[i+1:i+1] = ops
     relocate_graph(asset, GRAPH, old)
     del old
@@ -145,10 +153,10 @@ def bind_view(asset, routes, profiles, arms=None):
     if arms:
         from scripts.sdk_cooked_first_person import bind_arms
         bind_arms(asset, arms, field, create, camera, first)
-    verify_view(asset, routes, profiles, arms)
+    verify_view(asset, routes, profiles, arms, sockets)
 
 
-def verify_view(asset, routes, profiles, arms=None):
+def verify_view(asset, routes, profiles, arms=None, sockets=None):
     stock = _arm(asset)
     code = C.function_export(asset, GRAPH)['ScriptBytecode']
     selector = _field(code, 'character_type')
@@ -161,6 +169,9 @@ def verify_view(asset, routes, profiles, arms=None):
                     or show['ContextExpression']['VirtualFunctionName'] != 'SetVisibility'
                     or show['ContextExpression']['Parameters'][0] != toggle['ContextExpression']['Parameters'][0]):
                 raise ValueError('arm visibility changed')
+            if sockets:
+                from scripts.sdk_cooked_view_equipment import verify_equipment
+                end = verify_equipment(asset, code, i+5, name == 'HideBoneByName', sockets, profiles)
         expr = skip['BooleanExpression']
         expected = _enabled(selector, profiles)
         if (C.type_name(skip) != 'EX_JumpIfNot' or expr['IndexTerm'] != selector
@@ -171,6 +182,9 @@ def verify_view(asset, routes, profiles, arms=None):
         for actual, want in zip(expr['Cases'], expected['Cases'], strict=True):
             if any(actual[k] != want[k] for k in ('CaseIndexValueTerm', 'CaseTerm')):
                 raise ValueError('first-person ordinal changed')
+    if sockets:
+        from scripts.sdk_cooked_view_equipment import spawn_site, verify_equipment
+        verify_equipment(asset, code, spawn_site(asset, code)+1, None, sockets, profiles)
     body = C.function_export(asset, FUNCTION)['ScriptBytecode']
     seen = set()
     for i in range(1, len(body)):
