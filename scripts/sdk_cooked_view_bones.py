@@ -76,6 +76,31 @@ def _enabled(selector, profiles):
                        'CaseTerm': _op('True' if profiles.get(str(k)) else 'False')} for k in sorted(keys)])
 
 
+def _attach_rules(custom):
+    # Snap only translation. Keeping the native lever arm scales it by the socket's world scale.
+    return [_op('ByteConst', Value=v) for v in (2 if custom else 0, 0, 0)]
+
+
+def _native_location(asset):
+    arm, = [e for e in asset['Exports'] if e['ObjectName'] == 'SpringArm1_GEN_VARIABLE']
+    loc, = [p['Value'][0]['Value'] for p in arm['Data'] if p['Name'] == 'RelativeLocation']
+    return tuple(float(loc[k]) for k in 'XYZ')
+
+
+def _arm_location(asset, template, arm, body, custom):
+    # A repeated attach can be a no-op. Explicitly reset on every swap, including return to stock.
+    method, = [-i for i, imp in enumerate(asset['Imports'], 1) if imp['ObjectName'] == 'K2_SetRelativeLocation']
+    hit = next(n for n in C.walk(body) if isinstance(n, dict) and C.type_name(n) == 'EX_LocalVariable'
+               and (C.variable_name(n) or '').startswith('CallFunc_K2_SetRelativeTransform_SweepHitResult'))
+    xyz = (0.0, 0.0, 0.0) if custom else _native_location(asset)
+    vector = _op('VectorConst', Value={'$type': 'UAssetAPI.UnrealTypes.FVector, UAssetAPI', **{k: v if v else '+0' for k, v in zip('XYZ', xyz)}})
+    node = deepcopy(template)
+    node['ObjectExpression'] = deepcopy(arm)
+    node['ContextExpression'] = _op('FinalFunction', StackNode=method, Parameters=[
+        vector, _op('False'), deepcopy(hit), _op('True')])
+    return node
+
+
 def bind_view(asset, routes, profiles):
     stock = _arm(asset)
     add_names(asset, [ATTACH, OWNER, stock, *routes.values()])
@@ -105,9 +130,9 @@ def bind_view(asset, routes, profiles):
         while offset < len(body) and body[offset].get('ContextExpression', {}).get('VirtualFunctionName') in (CALL, PLAY, 'SetMaterial'):
             offset += 1
         attach = _call(body[i], arm, ATTACH, deepcopy(mesh), _op('NameConst', Value=routes.get(row, stock)),
-                       *[_op('ByteConst', Value=0) for _ in range(3)], _op('False'))
+                       *_attach_rules(row in routes), _op('False'))
         reset = _call(body[i], mesh, OWNER, deepcopy(first) if row in routes else _op('False'))
-        body[offset:offset] = [attach, reset]
+        body[offset:offset] = [attach, _arm_location(asset, body[i], arm, body, row in routes), reset]
     relocate_graph(asset, FUNCTION, old)
     verify_view(asset, routes, profiles)
 
@@ -136,6 +161,15 @@ def verify_view(asset, routes, profiles):
             continue
         seen.add(row)
         node, = [n for n in body[i+1:i+4] if n.get('ContextExpression', {}).get('VirtualFunctionName') == ATTACH]
+        params = node['ContextExpression']['Parameters']
+        location = body[body.index(node, i + 1) + 1]
+        call = location['ContextExpression']
+        expected_xyz = (0., 0., 0.) if row in routes else _native_location(asset)
+        if (params[2:5] != _attach_rules(row in routes)
+                or C.variable_name(location['ObjectExpression']) != 'SpringArm1'
+                or C.import_name(asset, call.get('StackNode')) != 'K2_SetRelativeLocation'
+                or tuple(float(call['Parameters'][0]['Value'][k]) for k in 'XYZ') != expected_xyz):
+            raise ValueError('first-person camera offset changed')
         if (C.variable_name(node['ObjectExpression']) != 'SpringArm1'
                 or node['ContextExpression']['Parameters'][1]['Value'] != routes.get(row, stock)):
             raise ValueError('first-person attachment changed')
