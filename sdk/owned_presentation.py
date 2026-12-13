@@ -43,6 +43,7 @@ def verify_public_export(asset, path, kind):
 def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_warnings=None, anchors=None):
     verified, decoded = defaultdict(set), {}
     samples = []
+    arm_rigs = {}
     for cid, field, path, kind, header, owner in owned_object_requests(requests):
         sidecar = header.removesuffix('.uasset') + '.uexp'
         if any(member not in owned or owned[member][2] != owner for member in (header, sidecar)):
@@ -50,7 +51,7 @@ def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_war
         if header not in decoded:
             decoded[header] = decode(owned[header][0], header, owner)
         export = verify_public_export(decoded[header], path, kind)
-        if visual_warnings is not None or (anchors and cid in anchors):
+        if visual_warnings is not None or (anchors and cid in anchors) or field.startswith('firstPersonArms.'):
             from .visual_audit import inspect_mesh
 
             def skeleton_asset(reference):
@@ -66,6 +67,13 @@ def verify_owned_objects(requests, owned, decode, *, rig_report=None, visual_war
                 verify_public_export(decoded[member], reference, 'Skeleton')
                 return decoded[member]
 
+            if field.startswith('firstPersonArms.'):
+                from .rigcheck import _sample_skeleton
+                ref = _sample_skeleton(path, kind, decoded[header], export)
+                if not ref or skeleton_asset(ref) is None:
+                    raise ValueError(f'{cid}: {field} requires a verified owned Skeleton')
+                if arm_rigs.setdefault(cid, ref) != ref:
+                    raise ValueError(f'{cid}: firstPersonArms rig mismatch')
             if anchors and cid in anchors and field.endswith('.body'):
                 from .rigcheck import _sample_skeleton
                 reference = _sample_skeleton(path, kind, decoded[header], export)

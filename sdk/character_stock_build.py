@@ -127,7 +127,7 @@ def _profiles(registry):
             continue
         detail = record.get('detail')
         if (not isinstance(detail, Mapping)
-                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation', 'hudName', 'firstPersonAnchor'} != {'actionProfile', 'displayName'}
+                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation', 'hudName', 'firstPersonAnchor', 'firstPersonArms'} != {'actionProfile', 'displayName'}
                 or not isinstance(detail['displayName'], str) or not detail['displayName'].strip()
                 or not isinstance(detail['actionProfile'], str) or detail['actionProfile'] not in DONORS):
             raise ValueError(
@@ -138,6 +138,12 @@ def _profiles(registry):
             validate_bone_name(detail['firstPersonAnchor'])
             if not detail.get('meshVariants'):
                 raise ValueError('firstPersonAnchor requires owned meshVariants')
+        if 'firstPersonArms' in detail:
+            arms = detail['firstPersonArms']
+            if 'firstPersonAnchor' not in detail:
+                raise ValueError(f'{content_id}: firstPersonArms requires firstPersonAnchor')
+            if not isinstance(arms, Mapping) or set(arms) != {'mesh', 'idleAnimation'}:
+                raise ValueError(f'{content_id}: firstPersonArms requires mesh and idleAnimation')
         if 'hudName' in detail:
             label = detail['hudName']
             if not isinstance(label, str) or not 1 <= len(label.strip()) <= 12 or not label.isprintable():
@@ -152,6 +158,9 @@ def character_presentation_requests(registry):
         record = registry['contents'][cid]
         owner = record['provenance']['modId']
         detail = record['detail']
+        if 'firstPersonArms' in detail:
+            for key, kind in (('mesh', 'SkeletalMesh'), ('idleAnimation', 'AnimSequence')):
+                requests[owner, cid, 'firstPersonArms.' + key] = detail['firstPersonArms'][key], kind
         if {'animationClass', 'idleAnimation'} <= detail.keys():
             raise ValueError(f'{cid}: choose animationClass or idleAnimation')
         if 'meshVariants' in detail:
@@ -223,6 +232,7 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
         record = normalized['contents'][content_id]
         record['detail'].pop('hudName', None)
         record['detail'].pop('firstPersonAnchor', None)
+        record['detail'].pop('firstPersonArms', None)
         portrait = record['detail'].pop('portrait', None)
         animation = record['detail'].pop('animationClass', None)
         if animation is not None:
@@ -317,8 +327,15 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
         rows = {row: anchors[cid] for cid, binding in result['bindings'].items() if anchors[cid]
                 for row in binding['meshRows']}
         enabled = {str(binding['ordinal']): bool(anchors[cid]) for cid, binding in result['bindings'].items()}
-        bind_view(assets[player], rows, enabled)
-        evidence['firstPersonViews'] = {player: {'routes': rows, 'profiles': enabled}}
+        view = {'routes': rows, 'profiles': enabled}
+        arms = {row: registry['contents'][cid]['detail']['firstPersonArms']
+                for cid, binding in result['bindings'].items()
+                if 'firstPersonArms' in registry['contents'][cid]['detail']
+                for row in binding['meshRows']}
+        if arms:
+            view['arms'] = arms
+        bind_view(assets[player], **view)
+        evidence['firstPersonViews'] = {player: view}
     if requested:
         evidence['presentation'] = {cid: {
             'meshVariants': normalized['contents'][cid]['detail']['meshVariants'],

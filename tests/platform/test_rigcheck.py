@@ -193,3 +193,27 @@ def test_local_skeleton_uses_the_owning_package():
     asset['Exports'][0]['Data'][0]['Value'] = 2
     _, report, _ = _run(fixture, with_report=True)
     assert report[CID]['status'] == 'MATCH'
+
+
+@pytest.mark.parametrize('mode', ['match', 'mismatch', 'missing', 'foreign'])
+def test_view_arms_have_an_independent_owned_rig(mode):
+    fixture = _Fixture()
+    fixture.add('meshVariants[0].body', _object_path('Body', 'Body'), 'SkeletalMesh')
+    fixture.add('idleAnimation', _object_path('Body', 'Idle'), 'AnimSequence')
+    for key, stem, kind in [('mesh', 'Arms', 'SkeletalMesh'), ('idleAnimation', 'Pose', 'AnimSequence')]:
+        name = 'OtherRig' if mode == 'mismatch' and key == 'idleAnimation' else 'ArmRig'
+        rig = _object_path('View', name)
+        path = fixture.add('firstPersonArms.' + key, _object_path('View', stem), kind,
+                           skeleton=rig.split('.')[0], stripped=mode == 'missing')
+        if mode != 'missing':
+            fixture.owned[_header(path)][0]['Imports'][-1]['ObjectName'] = name
+        header = _header(rig)
+        fixture.owned[header] = (_cooked(rig, 'Skeleton', stripped=True), None, MOD)
+        fixture.owned[header[:-7] + '.uexp'] = (None, None, 'foreign' if mode == 'foreign' else MOD)
+    if mode == 'match':
+        verified, report, _ = _run(fixture, with_report=True)
+        assert len(verified[CID]) == 4
+        assert report[CID]['status'] == 'MATCH'
+    else:
+        with pytest.raises(ValueError, match='firstPersonArms'):
+            _run(fixture)
