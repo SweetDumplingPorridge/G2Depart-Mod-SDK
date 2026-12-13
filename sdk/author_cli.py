@@ -274,6 +274,11 @@ def build_parser():
     parser = Parser(prog="sdk.author_cli")
     subparsers = parser.add_subparsers(dest="command")
     subparsers.add_parser("doctor", help="check the game, engine, and authoring tools")
+    materials = subparsers.add_parser("check-materials", help="check material slot bindings from a Materials readback")
+    materials.add_argument("path", type=Path)
+    loop = subparsers.add_parser("check-loop", help="compare joint directions at a loop seam")
+    loop.add_argument("path", type=Path)
+    loop.add_argument("--max-gap-degrees", type=float, default=10.0)
     bounds = subparsers.add_parser("check-import", help="compare a skeletal mesh import with its expected height")
     bounds.add_argument("path", type=Path)
     bounds.add_argument("--height-cm", type=float, required=True)
@@ -340,28 +345,42 @@ def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] == "doctor":
         return author_doctor_main(arguments[1:])
-    commands = ("init", "validate", "check-import", "check-animation", "package", "build", "build-talents",
+    commands = ("init", "validate", "check-materials", "check-loop", "check-import", "check-animation", "package", "build", "build-talents",
                 "build-equipment", "build-equipment-runtime", "build-mixed")
     command = arguments[0] if arguments and arguments[0] in commands else "unknown"
     try:
         parsed = build_parser().parse_args(arguments)
-        if parsed.command == "check-import":
+        if parsed.command == "check-loop":
+            from .loop_check import check_loop
+            record = parse_source(read_bytes(parsed.path))
+            try:
+                result = check_loop(record.get("samples"), max_gap_degrees=parsed.max_gap_degrees)
+            except ValueError as exc:
+                return fail(command, "invalid_loop", str(exc))
+            matched = result["status"] == "MATCH"
+            emit(command, matched, **result)
+            return 0 if matched else 2
+        if parsed.command in ("check-import", "check-materials"):
             from .import_bounds import inspect_import_bounds
+            from .material_check import check_materials
+            material = parsed.command == "check-materials"
             record = parse_source(read_bytes(parsed.path))
             try:
                 if isinstance(record, dict) and isinstance(record.get("content"), list):
                     blocks = record["content"]
                     if (record.get("isError") or len(blocks) != 1 or not isinstance(blocks[0], dict)
                             or blocks[0].get("type") != "text" or not isinstance(blocks[0].get("text"), str)):
-                        raise ValueError("expected a single successful import response")
+                        raise ValueError("expected a single successful property response" if material else
+                                         "expected a single successful import response")
                     record = parse_source(blocks[0]["text"].encode("utf8"))
                 if isinstance(record, dict) and "success" in record:
                     if record["success"] is not True:
-                        raise ValueError("import failed")
+                        raise ValueError("property read failed" if material else "import failed")
                     record = record.get("data")
-                result = inspect_import_bounds(record, parsed.height_cm, parsed.tolerance)
+                result = (check_materials(record) if material else
+                          inspect_import_bounds(record, parsed.height_cm, parsed.tolerance))
             except ValueError as exc:
-                return fail(command, "invalid_import", str(exc))
+                return fail(command, "invalid_materials" if material else "invalid_import", str(exc))
             matched = result["status"] == "MATCH"
             emit(command, matched, **result)
             return 0 if matched else 2

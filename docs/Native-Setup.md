@@ -92,3 +92,29 @@ python -m sdk.author_cli check-import mesh-result.json --height-cm 175 --toleran
 ```
 
 将高度替换为模型在绑定姿势下预期的包围盒高度，包含头饰等突出部位。默认允许相对偏差 15%。检查依据是 `mesh_bounds.size[2]`，单位厘米。匹配返回 0，尺寸异常或输入不合法返回 2。`scaleRatio` 是预期高度与读回高度之比。若相差约 100 倍，先检查场景单位和导出缩放，在源文件副本中对网格、骨架与全部动作采用相同转换。重新导入到新路径，核对身高、根骨位移、时长和实际骨架引用。预检不会修改资产，也不能证明画面正确。
+
+## 检查循环动作的首尾方向
+
+先在源工具里逐帧求出两个关节的世界坐标。始终按同一顺序相减，例如左肩减右肩，保留三维向量。按播放顺序将包含首尾帧的向量写入 UTF-8 文件 directions.json。每个样本都应有非零长度。
+
+```json
+{"samples":[[1,0,0],[0.98,0.2,0],[1,0,0]]}
+```
+
+```powershell
+python -m sdk.author_cli check-loop directions.json --max-gap-degrees 10
+```
+
+默认允许 10°。首尾三维夹角 `gapDegrees` 在阈值内返回 0，超限或输入无效返回 2。`maxStepDegrees` 是相邻帧最大夹角，`maxExcursionDegrees` 是相对首帧的最大夹角。后两项仅供排查。完整转身也可能首尾一致。
+
+分别检查肩、手、脚。若只有上身首尾差异很大，先确认该片段是否用于按方向取样，再核对导出范围。非循环动作无需满足此检查。继续检查根骨位移、脚滑、布料和游戏内过渡，单组方向不能证明循环自然。
+
+## 核对骨骼网格材质
+
+保存网格并重新打开工程。使用 `puerts_read_property` 读取该网格对象的 `Materials`，将单次返回的 MCP JSON 或解包后的 data 对象保存到 slots.json。先核对 target.path 是预期资产。仅有 FBX 导入回执里的槽名无法证明材质已绑定。
+
+```powershell
+python -m sdk.author_cli check-materials slots.json
+```
+
+`unbound` 列出从 0 开始的空槽和引擎默认材质索引，存在此类槽位或输入无效时返回 2。`duplicateNames` 提示按名称绑定时可能有歧义。空槽请在骨骼网格编辑器 Asset Details → Materials 选择已创建的材质，保留槽名、顺序及 LOD 映射。保存并重开后重新读回，逐项对照预期路径。若返回 0 但游戏显示异常，继续查材质是否支持骨骼网格、Cook 依赖和组件材质覆盖。检查仅判断读回引用，不加载资源或验证最终渲染。
