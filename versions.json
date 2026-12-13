@@ -1,0 +1,155 @@
+{
+  "gameVersion": "1.0.54",
+  "scope": "Build checksums only. Missing receipts denote incomplete builds.",
+  "builds": [
+    {
+      "version": 1,
+      "receipts": {}
+    },
+    {
+      "version": 2,
+      "receipts": {
+        "receipt.json": "4db770119d8eafa3e0e21c7be7bdb0f9d5b4613b39b32e84e705646e96eb9652",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "8430c854016b91ded14734a5cb5c189609a3d9e4f864a182445c8d81944e55d2"
+      },
+      "pakSha256": "1d3fe3d94ad639fbf0345f82973d4f612ed523551f7c654d3cfbf8b189fe202b",
+      "bytes": 4553822,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 3,
+      "receipts": {
+        "receipt.json": "dbfb7947606385dc22e00f3bcb24b714c9fad54845689bdd5b6460075cba7820",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "a06b2f0c4d4503b7667d6dcef2fb3acad966f79a06a665bcdaa1dbfe65cb572c"
+      },
+      "pakSha256": "339f42b0b166844643394e50fa17c699ab9ca178fc67b850b26f2f4fd037c5e3",
+      "bytes": 4584902,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 4,
+      "receipts": {
+        "receipt.json": "0a58d60bbd56d6f0633f082e3188b1f573827db2f930f152f652166a98b3cfa4",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "41b5ed087e901828723580d70638273afa25aec8c7c8c986fa35f3fff1706d9a"
+      },
+      "pakSha256": "abd21e54190e2d30cff7926cccef53eda67a46ded6271a9ea9d1e237ee85f74b",
+      "bytes": 4585100,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 5,
+      "receipts": {
+        "receipt.json": "abc68a82e3b1ae11e0aaf9efa24cdbe9f5c216242a1723c877d69c0fa9d25f90",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "c73ad02a2ef9d90409dd101363a4cb6b30004f46efabe517baa3e3f41768937a"
+      },
+      "pakSha256": "f30850032956b5a12afa4d4f21f626f1bafa6805273f2758b1666a27f9e715b9",
+      "bytes": 4585383,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 6,
+      "receipts": {}
+    },
+    {
+      "version": 7,
+      "receipts": {
+        "receipt.json": "72cb3374ffe133bf9f379316cdbad54bd8619c726c1435ec588427bee96e85e6",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209"
+      },
+      "pakSha256": "f91c352ee5e00344eaa94f893d973631716569eb5af4266ffe1736eb8f655e6f",
+      "bytes": 4585931,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 8,
+      "receipts": {
+        "receipt.json": "8f6dc8bec6517285888c815e39145ffd7a1d5b0f95c8ac6d4df63644bc3fd3d8",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209"
+      },
+      "pakSha256": "aef0c82c680b2e6fb13a7dc802619754a19e55a2528f4d9ae8262d40d4d97c5f",
+      "bytes": 4585713,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 9,
+      "receipts": {
+        "receipt.json": "486cb3ebb15497cbfc75797660dc6b8ed24eedf8568e2b542ec3608c5ad0fa77",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "d76194c499236b97250c3220cd25f5437e1b8ed2aef37cf99a15582570f35a12"
+      },
+      "pakSha256": "5e889b6a9c5c5829d3ac9b0efbb09601bdd4cf480ee0a8bbb151cfc3d2bc7fd9",
+      "bytes": 4601834,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 10,
+      "receipts": {
+        "receipt.json": "faf3db4e1871d0cae53c9fed9d82957b1d04d5de3e5f90bb050757b52e78aa47",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "841cba1c60e292cffd5ae75656884044ffb2b25d155facd94bc4a95ac4be062f"
+      },
+      "pakSha256": "8080c36331cf1e8e315cb3506190617c3bfb085f5b46b10a91cebf3c07d2b382",
+      "bytes": 4603475,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 11,
+      "receipts": {
+        "receipt.json": "8c39c1eec4c475761dacb78571ae82810dff46cc2cee92048b64d0eec40f6fa2",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "2fe7a05b4dead490ad346589387925918841f2def61d357cd11a49755f64c01b"
+      },
+      "pakSha256": "43da1fb600144e9fef49bbf4648491feb1accce4295934e280aa40e3bfbaf414",
+      "bytes": 7712111,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 12,
+      "receipts": {
+        "receipt.json": "3448d8ba1d0d55aa8756b80880fa8a7bf0cd52f33b2be0ace41ad51f12e6ee77",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "2d553756e836483c464284518f17b18e7830a9e6b4e72a4d433a023a990fb100"
+      },
+      "pakSha256": "1bfffbbe05baecaab9ab59247bc798a17ae4f7609b3e0dedb4617395919dcadd",
+      "bytes": 7712297,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 13,
+      "receipts": {
+        "receipt.json": "95dfd4924de2b50ce6f46fafb8a0fdc390eef17e28078f94bd360af6cd1e6fb5",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "074130cc35aa1ee74ec1496d0b4741ec0911050f2c2a55066566b860ba4b237a"
+      },
+      "pakSha256": "e032ccbc05cc757d595263b9272d5a707976330d5f58066b357831f80dc90f55",
+      "bytes": 7653389,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 14,
+      "receipts": {
+        "receipt.json": "074142f8cde968fca888f5c7867246a087cb21106db67669b261cacebc94c55f",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "7795a5596dd5cbd36307ee0a12ce104a49d469e2c14e8e7c997132d189d9934c"
+      },
+      "pakSha256": "ba5e4b8831ddfb3020745f95609fa1a02ed0199a5883e9ba8990993bc59a2401",
+      "bytes": 7756470,
+      "isolatedCopyMatches": true
+    },
+    {
+      "version": 15,
+      "receipts": {
+        "receipt.json": "9a2abb3f9c6210cf58ec59f60ed9e77100f07ed946da2189193fed1f6b12a8a9",
+        "content-lock.json": "0b3cd1dc38103bb47a78f5792f5658210829563fe19014313ba19e76466af209",
+        "appearance-proof.json": "f2915836d7dce1b67dc19488fa54a61f34b36478f366dda0319ce0d3b68ac0ec"
+      },
+      "pakSha256": "000e2c0889fb142a2cbfec21dc4e38a35e119853fe171182b22dcf427cb4ca8e",
+      "bytes": 7761989,
+      "isolatedCopyMatches": true
+    }
+  ]
+}
