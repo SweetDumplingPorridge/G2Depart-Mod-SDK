@@ -5,7 +5,8 @@ from scripts.sdk_cooked_imports import add_names, object_import
 from .asset_namespace import asset_namespace
 from .attachment_data_adapter import ATTACHMENT_SLOTS
 from .weapon_id_allocator import rows, value
-from .weapon_presentation import CLASS_PATH, _property, _rename, _show_mesh, verify_weapon_presentation
+from .weapon_presentation import (CLASS_PATH, TRANSFORMS, _location, _property, _rename,
+                                  _show_mesh, verify_weapon_presentation)
 
 
 COMPONENTS = {
@@ -85,6 +86,10 @@ def compile_equipped_attachments(registry, bindings, table, verified, read_stock
             add_names(actor, ('StaticMesh', 'ObjectProperty'))
         prop['Value'] = mesh_ref
         _show_mesh(component)
+        transform = detail.get('equippedTransform', {})
+        for field, (prop_name, axes, _) in {**TRANSFORMS, 'meshLocation': ('RelativeLocation', 'XYZ', None)}.items():
+            if field in transform:
+                _location(actor, component, transform[field], cid, prop_name, axes)
         [owner] = [export for export in actor['Exports'] if export['ObjectName'] == name + '_C']
         component['CreateBeforeSerializationDependencies'].append(mesh_ref)
         owner['SerializationBeforeSerializationDependencies'].append(mesh_ref)
@@ -92,6 +97,6 @@ def compile_equipped_attachments(registry, bindings, table, verified, read_stock
         add_names(table, (path['AssetName'],))
         generated[member] = actor
         evidence[cid] = {'member': member, 'actorClass': path['AssetName'], 'mesh': mesh, 'meshType': 'StaticMesh',
-                         'meshComponent': component['ObjectName'], 'mounts': {}}
+                         'meshComponent': component['ObjectName'], 'mounts': {}, **transform}
         verify_weapon_presentation(actor, evidence[cid])
     return generated, evidence

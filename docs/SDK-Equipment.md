@@ -90,3 +90,23 @@ python -B -m manager.g2mod_manager.cli rollback-isolated --isolated-root $isolat
 `$alpha` 和 `$beta` 代表回执所列的所有作者包。实际候选应提供完整包集合。上面的 `build-equipment` 数据产物仅用于检查声明构建，管理器拒绝为其生成可挂载回执。
 
 原版构建回执位于 `fusion-v1/receipt.json`。工作区使用 `scripts/stage_managed_sdk_candidate.py` 准备托管隔离。历史 `build-equipment-runtime` 入口依赖固定宿主回执和已验收的继承包，供旧候选复现。新作者从上面的 `build-mixed` 命令开始。
+
+## 展示和装配共享材质
+
+当组件预览与默认网格的材质不一致时，使用 [自有网格默认材质](SDK-Standard-Character.md#为自有网格指定融合后默认材质) 中的 `detail.meshMaterials`。武器用 `appearance.mesh` 的路径。配件若使用不同的展示和装配网格，在同一个映射中分别指定两份网格的槽。示例中的槽名需替换为各自网格的实际名称。
+
+### 配件的局部变换
+
+原版配件 Actor 可能在网格组件上保存了样板专用的位移、旋转或缩放。只有在已声明 `equippedMesh` 时，才可在同一 `detail` 中添加 `equippedTransform`。下例将该组件的局部变换重置为单位变换，适用于已按父组件原点制作的模型。
+
+```json
+{
+  "equippedTransform": {
+    "meshLocation": [0, 0, 0],
+    "meshRotation": [0, 0, 0],
+    "meshScale": [1, 1, 1]
+  }
+}
+```
+
+位移依次为 X、Y、Z，单位厘米。旋转依次为 Pitch、Yaw、Roll，单位度。缩放三个轴均需大于零。只填写需要覆盖的字段，省略项保留模板值。构建器会检查模板结构并在写回后核对各轴值。此设置仅作用于装配用网格组件，展示网格和父级挂点保持原配置。请在游戏中完成研发、选择、确认和切换后再核对最终位置。

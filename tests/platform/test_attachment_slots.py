@@ -27,3 +27,18 @@ def test_explicit_donor_must_match_slot_but_legacy_still_works():
         choose_attachment_donor(rows, 'rifle', {'slot': 'muzzle', 'donorAttachRow': 3}, 'test:a')
     with pytest.raises(ValueError, match='no stock donor'):
         choose_attachment_donor(rows, 'rifle', {'slot': 'scope'}, 'test:a')
+
+
+def test_equipped_transform_is_optional_and_requires_a_mesh():
+    from sdk.attachment_data_adapter import _detail
+    detail = dict(weaponId='sample:weapon/item', displayName='Sample', description='Example',
+                  researchPoints=10, slot='scope', equippedTransform={'meshLocation': [0, 0, 0]})
+    with pytest.raises(ValueError, match='equippedMesh'):
+        _detail('item', {'detail': detail}, None)
+    detail['equippedMesh'] = '/Game/View.View'
+    assert _detail('item', {'detail': detail}, None)['slot'] == 'scope'
+    for invalid in ({}, {'meshRotation': [1, 2]}, {'meshScale': [0, 1, 1]},
+                    {'meshLocation': [1, float('nan'), 1]}, {'other': [1, 2, 3]}):
+        detail['equippedTransform'] = invalid
+        with pytest.raises(ValueError):
+            _detail('item', {'detail': detail}, None)

@@ -151,6 +151,11 @@ def inspect_mesh(cid, field, path, kind, asset, export, resolve):
     skeleton = resolve(reference) if reference else None
     names = [item.get('NameMap') for item in (asset, skeleton or {})]
     if any(not group for group in names):
-        yield _finding('EQUIPMENT_SOCKET_UNKNOWN', cid, field, 'Check the Weapon attachment on the active rig.')
-    elif not any(name.casefold() == 'weapon' for group in names for name in group):
-        yield _finding('MISSING_WEAPON_NAME', cid, field, 'Neither body nor skeleton names Weapon. Check attachment socket.')
+        yield _finding('EQUIPMENT_SOCKET_UNKNOWN', cid, field, 'Check Weapon and the active equipment attachment socket on the rig.')
+    else:
+        known = {name.casefold() for group in names for name in group}
+        if 'weapon' not in known:
+            yield _finding('MISSING_WEAPON_NAME', cid, field, 'Neither body nor skeleton names Weapon. Check attachment socket.')
+        if 's_gun_01' not in known:
+            yield _finding('MISSING_PRIMARY_SOCKET_NAME', cid, field,
+                           'Neither body nor skeleton names S_gun_01. Check the selected primary equipment route.')

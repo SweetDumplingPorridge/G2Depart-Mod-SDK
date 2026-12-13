@@ -72,9 +72,20 @@ def _suffix(enum_name: Any, label: str) -> int:
 def _detail(content_id: str, record: Mapping[str, Any], verified_meshes) -> dict[str, Any]:
     detail = record.get('detail')
     if (not isinstance(detail, Mapping)
-            or set(detail) - {'displayMesh', 'equippedMesh', 'equippedMeshComponent', 'slot', 'donorAttachRow'} != DETAIL_FIELDS
+            or set(detail) - {'displayMesh', 'equippedMesh', 'equippedMeshComponent', 'equippedTransform',
+                                'slot', 'donorAttachRow'} != DETAIL_FIELDS
             or not {'slot', 'donorAttachRow'} & detail.keys()):
         _fail(f'{content_id}: attachment requires slot or donorAttachRow and {sorted(DETAIL_FIELDS)}')
+    if 'equippedTransform' in detail:
+        from .weapon_presentation import _vector
+        transform = detail['equippedTransform']
+        if ('equippedMesh' not in detail or not isinstance(transform, dict) or not transform
+                or transform.keys() - {'meshLocation', 'meshRotation', 'meshScale'}):
+            _fail(f'{content_id}: equippedTransform needs equippedMesh and supported fields')
+        for name, values in transform.items():
+            _vector(values, name, content_id)
+            if name == 'meshScale' and min(values) <= 0:
+                _fail(f'{content_id}: equippedTransform requires positive scale')
     if 'equippedMeshComponent' in detail:
         component = detail['equippedMeshComponent']
         if ('equippedMesh' not in detail or not isinstance(component, str) or not component.isidentifier()):

@@ -138,6 +138,8 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
         item.descriptor.mod_id for item in inspections
     }:
         raise ValueError('mixed build requires a complete, non-empty package selection')
+    from .mesh_materials import collect_materials, prepare_materials, verify_materials
+    declarations = collect_materials(contents)
     kinds = {item['kind'] for item in contents.values()}
     validate_attachment_dependencies(contents, descriptors)
     if 'character' in kinds:
@@ -547,7 +549,22 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             effective[PLAYER], effective[DYNAMIC_SAVE], bindings['saveProfile'] = bind_save_profile(
                 sources[PLAYER], sources[DYNAMIC_SAVE], registry)
 
+        meshes, plans = prepare_materials(
+            contents, declarations, owned,
+            lambda pak, member, owner: _read_asset(pak, member, None, dest, 'mesh-materials-' + owner))
+        if meshes.keys() & effective.keys():
+            raise ValueError('mesh material override collides with generated asset')
+        effective.update(meshes)
+        replaced = {m[:-7] + suffix for m in meshes for suffix in ('.uasset', '.uexp')}
+        if plans:
+            bindings['meshMaterials'] = plans
+        for cid, rule in declarations.items():
+            contents[cid]['detail']['meshMaterials'] = rule
+
         def verify(member, expected, actual):
+            if member in plans:
+                verify_materials(actual, plans[member])
+                return
             view = bindings.get('character', {}).get('firstPersonViews', {}).get(member)
             if view:
                 from scripts.sdk_cooked_view_bones import verify_view
@@ -599,14 +616,16 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
                     raise ValueError(f'{member}: invalid cooked world state map')
 
         emitted = emit_cooked_batch(effective, effective, dest / 'candidate', verify_asset=verify,
-                                    owned_assets=owned)
+                                    owned_assets={k: v for k, v in owned.items() if k not in replaced})
     pak = {**emitted['pak'], 'path': str(dest / 'candidate' / emitted['pak']['name'])}
     receipt_path, lock_path = dest / 'receipt.json', dest / 'content-lock.json'
+    digests = {m['path']: m['sha256'] for m in emitted['members']} if replaced else {}
     report = {
         'schema': 'g2.mixed-runtime-build.v1', 'deployable': True, 'scope': 'ISOLATED_MIXED_DECLARATIONS',
         'visualWarnings': visual_warnings,
         'pak': pak, 'members': emitted['members'], 'registry': registry, 'bindings': bindings,
-        'ownedAssets': {member: {'owner': owner, 'sha256': checksum}
+        'ownedAssets': {member: {'owner': owner, 'sha256': digests.get(member, checksum),
+                                 **({'inputSha256': checksum} if member in replaced else {})}
                         for member, (_, checksum, owner) in owned.items()},
         'toolchain': toolchain,
         'l2CookedReadback': 'PASS', 'nativeBlueprintCompile': 'NOT RUN', 'l3': 'PASS', 'game': 'PENDING',

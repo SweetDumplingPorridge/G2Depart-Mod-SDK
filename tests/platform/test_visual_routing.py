@@ -52,8 +52,9 @@ def test_missing_socket_requires_evidence_from_both_packages():
         return [w['code'] for w in inspect_mesh('a', 'v.body', '/Game/B.B', 'SkeletalMesh',
                                                 mesh, export, lambda _: skeleton)]
     assert codes(None) == ['NO_MATERIAL_IMPORT', 'EQUIPMENT_SOCKET_UNKNOWN']
-    assert codes({'NameMap': ['Root']}) == ['NO_MATERIAL_IMPORT', 'MISSING_WEAPON_NAME']
-    assert codes({'NameMap': ['WEAPON']}) == ['NO_MATERIAL_IMPORT']
+    assert codes({'NameMap': ['Root']}) == ['NO_MATERIAL_IMPORT', 'MISSING_WEAPON_NAME', 'MISSING_PRIMARY_SOCKET_NAME']
+    assert codes({'NameMap': ['WEAPON']}) == ['NO_MATERIAL_IMPORT', 'MISSING_PRIMARY_SOCKET_NAME']
+    assert codes({'NameMap': ['WEAPON', 'S_gun_01']}) == ['NO_MATERIAL_IMPORT']
 
 
 def test_transform_template_does_not_mutate_donor():
