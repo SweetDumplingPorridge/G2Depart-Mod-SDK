@@ -118,3 +118,33 @@ python -m sdk.author_cli check-materials slots.json
 ```
 
 `unbound` 列出从 0 开始的空槽和引擎默认材质索引，存在此类槽位或输入无效时返回 2。`duplicateNames` 提示按名称绑定时可能有歧义。空槽请在骨骼网格编辑器 Asset Details → Materials 选择已创建的材质，保留槽名、顺序及 LOD 映射。保存并重开后重新读回，逐项对照预期路径。若返回 0 但游戏显示异常，继续查材质是否支持骨骼网格、Cook 依赖和组件材质覆盖。检查仅判断读回引用，不加载资源或验证最终渲染。
+
+### 导入时按槽名绑定
+
+编译 SDK 的 Editor Target 后重新启动 UE4.27 编辑器。先在工程中创建并保存适用于骨骼网格的材质。为目标网格的**导入包路径**准备 UTF-8 JSON。去掉开头的 `/Game/`，在工程的 `SourceAssets/MaterialBindings/` 下保留其余目录和包名，扩展名为 `.json`。若导入后再移动网格，仍使用移动前的包路径。
+
+例如导入包 `/Game/Characters/Scout/SK_Scout` 对应 `SourceAssets/MaterialBindings/Characters/Scout/SK_Scout.json`。
+
+```json
+{
+  "Cloth": "/Game/Characters/Scout/M_Cloth.M_Cloth",
+  "Metal": "/Game/Characters/Scout/M_Metal.M_Metal"
+}
+```
+
+键是网格的 MaterialSlotName，值是工程内已存在材质或材质实例的对象路径。键必须唯一，避免仅大小写不同的名称。未列出的槽保留原引用。导入时映射为空、引用无法加载、槽名不存在或网格槽名重复，会放弃整组绑定。导入本身仍可能成功，检查输出日志中的 `G2ModSDK material bindings rejected` 并读回每个槽。
+
+没有配置文件时沿用原导入行为。该功能不会自动创建材质、导入贴图或修改已经导入的网格。修改映射文件不会立即生效。先在新路径试导入，明确保存网格，重开工程后用上面的检查确认绑定。
+
+首次将材质用于骨骼网格时，UE 可能自动设置 `bUsedWithSkeletalMesh`。检查材质的 Usage 和输出日志，同时保存受影响的材质和网格，避免 Cook 缺少相应着色器。重新启动后，`puerts_find_assets` 能列出尚未加载的资产。如果 `puerts_read_property` 返回 `Object not found`，先核对工程和对象路径，再调用 `puerts_cloth_inspect`，将网格包路径传给 `skeletal_mesh` 以加载网格，然后重新读取 Materials。逐槽比对材质路径、顺序和导入槽名。
+
+### 匹配目标游戏的骨骼网格着色器
+
+SDK 工程启用了 Support Compute Skin Cache。迁移旧工程时检查 `Config/DefaultEngine.ini` 中的下列设置，保留同一节下的其他配置。
+
+```ini
+[/Script/Engine.RendererSettings]
+r.SkinCache.CompileShaders=True
+```
+
+重启编辑器并重新 Cook 受影响的材质。若网格的材质引用正确而游戏显示灰格，检查运行日志是否有 `Incomplete material` 和 `FGPUSkinPassthroughVertexFactory`。这类警告表示游戏需要的着色器变体不完整。仅重打包旧 Cooked 文件无法补齐。此项与 Groom 毛发渲染和布料模拟资产的创建分开验证。
