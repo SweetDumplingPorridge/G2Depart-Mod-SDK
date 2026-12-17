@@ -172,3 +172,35 @@ UE 的组件材质覆盖只保存在使用该组件的蓝图中。另一个组�
 ### 在角色上验证装备挂点
 
 先从所选原版样板确认实际使用的骨骼或插槽。原版角色中的 `Weapon` 组件和常规主装备生成时查找的 `S_gun_01` 是两处独立引用。特定装备还可能走其他分支。请在自有角色骨架中制作匹配的挂点，检查静止、转向和动作中的世界变换。名称表中有同名记录只能说明名称存在。独立第一人称双臂不会自动把全身骨架的挂点移到手掌。先用同一装备和原版角色作对照，再检查自有角色的手部动画和挂点。
+
+### 在自定义骨架上播放战斗 Montage
+
+若角色使用自己的骨架，在全身动画蓝图中将对应 Slot 接入最终姿势。用同一骨架制作 Montage，检查片段长度、混入混出与自动退出。只在角色的 `detail` 内声明需要替换的事件。下面的 `<root>` 表示本 Mod 的 Unreal 资产根目录。
+
+```json
+{
+  "animationClass": "<root>/Anim/ABP_Hero.ABP_Hero_C",
+  "actionMontages": {
+    "fire": "<root>/Anim/AM_Fire.AM_Fire",
+    "equipPrimary": "<root>/Anim/AM_Primary.AM_Primary",
+    "equipSecondary": "<root>/Anim/AM_Secondary.AM_Secondary"
+  }
+}
+```
+
+同时提供三套 `meshVariants`，将所用网格、蓝图、骨架、Montage 和依赖动画一并 Cook。单节点 `idleAnimation` 无法驱动 Slot。融合器会核对全身网格、蓝图和动作的骨架引用。用生成类的 `_C` 路径引用动画蓝图，普通 Montage 直接填写对象路径。
+
+当前支持玩家主事件图中以下原版 Montage 的播放参数。事件按原资源身份匹配，同一操作在其他姿态或武器上可能选择其他资源。
+
+| 事件 | 原资源 |
+| --- | --- |
+| fire | W2_Stand_Fire_Single_IP_Montage_AR_01 |
+| fireHip | W2_Stand_Fire_Single_IP_hip_Montage |
+| fireSMG | W2_Stand_Fire_Single_IP_Montage_SMG_02 |
+| firePistol | MIL2_M3_W1_Stand_Fire_Single_Montage_handgun_light |
+| firePistolN | MIL2_M3_W1_Stand_Fire_Single_Montage_N_handgun_light |
+| firePistolHip | MIL2_M3_W1_Stand_Fire_Single_hip_Montage_handgun_light |
+| equipPrimary | W2_Stand_Relaxed_Unholster_IP_Montage |
+| equipSecondary | MIL2_M3_W1_Stand_Relaxed_Unholster_Montage |
+
+未声明的动作沿用原路径。此接口不自动转换原版动画数据，不覆盖 AI、独立双臂、换弹、动作停止查询或其他技能。若原动作依赖通知和段落，请在新动作中保留相应时序并验证中断与恢复。读回回执 `bindings.character.actionMontages` 可核对静态调用点和资产依赖，实际播放还需在游戏中检查起始、退出、连续触发、切换角色及原版角色回归。

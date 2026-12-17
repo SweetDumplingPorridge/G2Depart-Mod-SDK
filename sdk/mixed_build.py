@@ -569,6 +569,10 @@ def build_mixed_candidate(packages, *, stock_pak, output, repak_path, uassetgui_
             if member in plans:
                 verify_materials(actual, plans[member])
                 return
+            actions = bindings.get('character', {}).get('actionMontages', {}).get(member)
+            if actions:
+                from scripts.sdk_cooked_montages import verify_montages
+                verify_montages(actual, actions)
             view = bindings.get('character', {}).get('firstPersonViews', {}).get(member)
             if view:
                 from scripts.sdk_cooked_view_bones import verify_view

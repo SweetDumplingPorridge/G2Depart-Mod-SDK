@@ -127,7 +127,7 @@ def _profiles(registry):
             continue
         detail = record.get('detail')
         if (not isinstance(detail, Mapping)
-                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation', 'hudName', 'firstPersonAnchor', 'firstPersonArms'} != {'actionProfile', 'displayName'}
+                or set(detail) - {'meshVariants', 'portrait', 'animationClass', 'idleAnimation', 'hudName', 'firstPersonAnchor', 'firstPersonArms', 'actionMontages'} != {'actionProfile', 'displayName'}
                 or not isinstance(detail['displayName'], str) or not detail['displayName'].strip()
                 or not isinstance(detail['actionProfile'], str) or detail['actionProfile'] not in DONORS):
             raise ValueError(
@@ -146,6 +146,12 @@ def _profiles(registry):
                 raise ValueError(f'{content_id}: firstPersonArms requires mesh and idleAnimation or animationClass')
             if 'equipmentSocket' in arms:
                 validate_bone_name(arms['equipmentSocket'])
+        if 'actionMontages' in detail:
+            from scripts.sdk_cooked_montages import STOCK
+            actions = detail['actionMontages']
+            if (not isinstance(actions, Mapping) or not actions or set(actions) - STOCK.keys()
+                    or not detail.get('animationClass') or not detail.get('meshVariants')):
+                raise ValueError(f'{content_id}: actionMontages requires supported events, meshVariants and animationClass')
         if 'hudName' in detail:
             label = detail['hudName']
             if not isinstance(label, str) or not 1 <= len(label.strip()) <= 12 or not label.isprintable():
@@ -166,6 +172,8 @@ def character_presentation_requests(registry):
                 if key not in detail['firstPersonArms']:
                     continue
                 requests[owner, cid, 'firstPersonArms.' + key] = detail['firstPersonArms'][key], kind
+        for key, path in detail.get('actionMontages', {}).items():
+            requests[owner, cid, 'actionMontages.' + key] = path, 'AnimMontage'
         if {'animationClass', 'idleAnimation'} <= detail.keys():
             raise ValueError(f'{cid}: choose animationClass or idleAnimation')
         if 'meshVariants' in detail:
@@ -238,6 +246,7 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
         record['detail'].pop('hudName', None)
         record['detail'].pop('firstPersonAnchor', None)
         record['detail'].pop('firstPersonArms', None)
+        record['detail'].pop('actionMontages', None)
         portrait = record['detail'].pop('portrait', None)
         animation = record['detail'].pop('animationClass', None)
         if animation is not None:
@@ -346,6 +355,12 @@ def compile_stock_character_assets(registry, sources, *, verified_assets=None):
                 view['sockets'] = sockets
         bind_view(assets[player], **view)
         evidence['firstPersonViews'] = {player: view}
+    actions = {str(binding['ordinal']): registry['contents'][cid]['detail']['actionMontages']
+               for cid, binding in result['bindings'].items() if 'actionMontages' in registry['contents'][cid]['detail']}
+    if actions:
+        from scripts.sdk_cooked_montages import bind_montages
+        player = _member(ROLE_SOURCES['player'])
+        evidence['actionMontages'] = {player: bind_montages(assets[player], actions)}
     if requested:
         evidence['presentation'] = {cid: {
             'meshVariants': normalized['contents'][cid]['detail']['meshVariants'],

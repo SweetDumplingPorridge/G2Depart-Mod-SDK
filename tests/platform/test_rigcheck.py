@@ -220,3 +220,17 @@ def test_view_arms_have_an_independent_owned_rig(mode):
     else:
         with pytest.raises(ValueError, match='firstPersonArms'):
             _run(fixture)
+
+
+@pytest.mark.parametrize('mode', ['match','mismatch','missing'])
+def test_montages_require_matching_body_and_class(mode):
+    fixture = _Fixture()
+    fixture.add('meshVariants[0].body', _object_path('Body', 'Body'), 'SkeletalMesh')
+    fixture.add('animationClass', _object_path('Body', 'ABP', True), 'AnimBlueprintGeneratedClass')
+    fixture.add('actionMontages.fire', _object_path('Body', 'AM'), 'AnimMontage',
+                skeleton=OTHER_RIG if mode == 'mismatch' else RIG, stripped=mode == 'missing')
+    if mode == 'match':
+        assert _run(fixture, with_report=True)[1][CID]['status'] == 'MATCH'
+    else:
+        with pytest.raises(ValueError, match='rig mismatch|unresolved'):
+            _run(fixture, with_report=True)

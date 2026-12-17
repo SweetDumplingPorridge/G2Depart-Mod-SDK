@@ -3,6 +3,7 @@
 _SKELETON_FIELDS = {
     'SkeletalMesh': 'Skeleton',
     'AnimSequence': 'Skeleton',
+    'AnimMontage': 'Skeleton',
     'AnimBlueprintGeneratedClass': 'TargetSkeleton',
 }
 
@@ -46,14 +47,15 @@ def check_rigs(samples):
     '''Return rig status for each animated cid without mutating any sample.'''
     groups = {}
     for cid, field, path, kind, asset, export in samples:
-        if field not in ('animationClass', 'idleAnimation') and not field.endswith('.body'):
+        if field not in ('animationClass', 'idleAnimation') and not field.endswith('.body') and not field.startswith('actionMontages.'):
             continue
         reference = _sample_skeleton(path, kind, asset, export)
         groups.setdefault(cid, []).append((field, kind, reference))
 
     result = {}
     for cid, entries in groups.items():
-        animated = [entry for entry in entries if entry[0] in ('animationClass', 'idleAnimation')]
+        animated = [entry for entry in entries if entry[0] in ('animationClass', 'idleAnimation')
+                    or entry[0].startswith('actionMontages.')]
         if not animated:
             continue
         fields = {}
@@ -75,6 +77,8 @@ def check_rigs(samples):
                         'rig mismatch for cid %r: %s -> %s != %s -> %s'
                         % (cid, body_field, body_reference, anim_field, anim_reference)
                     )
+        if any(field.startswith('actionMontages.') for field in fields) and (not bodies or not all(fields.values())):
+            raise ValueError(f'{cid}: unresolved actionMontages skeleton')
         complete = bool(bodies) and all(fields.values())
         result[cid] = {'status': 'MATCH' if complete else 'UNKNOWN', 'fields': fields}
     return result

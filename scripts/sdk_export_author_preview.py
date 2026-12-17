@@ -32,7 +32,7 @@ ALLOWLIST = ('sdk/asset_namespace.py', 'sdk/author_cli.py', 'sdk/author_doctor.p
              'scripts/sdk_cooked_graph_layout.py', 'scripts/sdk_cooked_imports.py',
              'scripts/sdk_cooked_character_animation_class.py', 'sdk/owned_presentation.py',
              'sdk/mesh_materials.py', 'scripts/sdk_mesh_slots.py',
-             'scripts/sdk_cooked_view_bones.py', 'scripts/sdk_cooked_first_person.py',
+             'scripts/sdk_cooked_view_bones.py', 'scripts/sdk_cooked_first_person.py', 'scripts/sdk_cooked_montages.py',
              'scripts/sdk_cooked_view_equipment.py', 'scripts/sdk_cooked_equipment_placement.py',
              'scripts/sdk_owned_body_material.py', 'scripts/sdk_cooked_weapon_scroll.py',
              'scripts/sdk_cooked_hud_name.py', 'scripts/sdk_cooked_hud_portrait.py',
